@@ -1141,6 +1141,14 @@ class Handler(BaseHTTPRequestHandler):
             broadcast("config_updated")
             return self.send_json({"ok": True, "active": DDUAN_ACTIVE, "statuses": statuses})
 
+        if path == "/api/yt/play":
+            vid = (j.get("id") or "").strip()
+            title = (j.get("title") or "YouTube").strip()
+            if not vid:
+                return self.send_json({"ok": False, "error": "無效的影片 ID"}, 400)
+            broadcast("play_yt", {"id": vid, "title": title})
+            return self.send_json({"ok": True})
+
         if path == "/api/dduan/play":
             mp = (j.get("path") or "").strip()
             title = (j.get("title") or "低端影視").strip()

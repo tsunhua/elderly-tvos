@@ -813,6 +813,7 @@ function handleCmd(cmd){
       else if(msg.type==='mouse') handleMouse(d);
       else if(msg.type==='play_channel'){ openView('live'); playLiveChannel(d); }
       else if(msg.type==='play_bili'){ playBiliVideo(d.bvid, d.cid||0, d.title||d.bvid); }
+      else if(msg.type==='play_yt'){ openYtPlayer(d.id, d.title||'YouTube'); }
       else if(msg.type==='play_url'){ openPlayer(d.url, d.title||'播放中', d.referer||''); }
       else if(msg.type==='search_bili'){ openView('bili'); searchBili(d.q); }
       else if(msg.type==='config_updated'){ loadMeta(); }

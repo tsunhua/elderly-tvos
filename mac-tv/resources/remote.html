@@ -95,8 +95,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
 /* Manage Pane (Light Clean Cards) */
 #p-mgr{overflow-y:auto;overflow-x:hidden;padding:4px 2px 24px;touch-action:pan-y}
 #p-mgr *{touch-action:pan-y}
-.subtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
-.subtabs button{all:unset;cursor:pointer;text-align:center;padding:10px 4px;border-radius:14px;font-size:14px;font-weight:700;color:var(--muted);background:#e5ebf4}
+.subtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:14px}
+.subtabs button{all:unset;cursor:pointer;text-align:center;padding:10px 2px;border-radius:14px;font-size:13px;font-weight:700;color:var(--muted);background:#e5ebf4}
 .subtabs button.on{background:var(--blue);color:#fff;box-shadow:0 4px 12px rgba(22,119,255,.28)}
 .card{background:var(--surface);border-radius:20px;padding:14px;margin-bottom:14px;max-width:100%;overflow:hidden;
   box-shadow:4px 4px 12px var(--shadow-d),-4px -4px 12px var(--shadow-l);border:1px solid rgba(255,255,255,.8)}
@@ -202,8 +202,9 @@ textarea{min-height:92px;resize:vertical;line-height:1.45}
 <div id="p-mgr" class="pane">
   <div class="subtabs">
     <button id="st-live" class="on" onclick="subtab('live')">📺 直播</button>
-    <button id="st-dduan" onclick="subtab('dduan')">🎬 低端影視</button>
+    <button id="st-dduan" onclick="subtab('dduan')">🎬 低端</button>
     <button id="st-bili" onclick="subtab('bili')">⚡ B站</button>
+    <button id="st-yt" onclick="subtab('yt')">▶ YT</button>
   </div>
 
   <div id="m-live">
@@ -290,6 +291,21 @@ textarea{min-height:92px;resize:vertical;line-height:1.45}
       <div id="catList"></div>
     </div>
   </div>
+
+  <div id="m-yt" style="display:none">
+    <div class="card">
+      <div class="row" style="margin-bottom:8px">
+        <div class="ctitle" style="margin:0;flex:1">▶ 搜 YouTube（點選直推 Mac 播放）</div>
+        <button class="mbtn red" onclick="cmd('yt')">打開頁</button>
+      </div>
+      <div class="row">
+        <input id="ytQ" placeholder="搜台灣直播、音樂MV、科技、Vlog…" onkeydown="if(event.key==='Enter')searchYt()">
+        <button class="mbtn red" onclick="searchYt()">搜尋</button>
+      </div>
+      <div class="cat-wrap" id="ytQuickCats"></div>
+      <div id="ytResults"></div>
+    </div>
+  </div>
 </div>
 
 <div id="toast"></div>
@@ -318,11 +334,12 @@ function tab(name){
   if(name==='mgr') loadConfig();
 }
 function subtab(name){
-  ['live','dduan','bili'].forEach(k=>{
+  ['live','dduan','bili','yt'].forEach(k=>{
     $('#st-'+k).classList.toggle('on',k===name);
     $('#m-'+k).style.display = k===name?'block':'none';
   });
   if(name==='dduan' && !window._dduanLoaded){ window._dduanLoaded=true; searchDduan(); }
+  if(name==='yt' && !window._ytLoaded){ window._ytLoaded=true; initYtQuick(); searchYt('台灣新聞直播 LIVE'); }
 }
 
 async function api(url, data){
@@ -440,6 +457,35 @@ async function playDduanIdx(i){
   toast('正在解析播放源…');
   const r = await api('/api/dduan/play', {path: v.path, title: v.title});
   toast(r.ok ? ('電視開播：' + v.title) : (r.error || '無法播放'));
+}
+const YT_QUICK = [
+  ['台灣新聞直播 LIVE','台灣直播'],['華語流行 音樂 MV 4K','華語MV'],['lofi hip hop radio beats','Lofi'],
+  ['科技 数码 评测 4K','科技數碼'],['電影解說 高分 影評','電影影評'],['台灣 美食 探店 Vlog','美食探店'],
+  ['遊戲 實況 精華 4K','遊戲電競'],['4K 紀錄片 自然 歷史 宇宙','紀錄片']
+];
+function initYtQuick(){
+  $('#ytQuickCats').innerHTML = YT_QUICK.map(([q,l])=>`<button class="cat-chip" onclick="searchYt('${esc(q)}')">${esc(l)}</button>`).join('');
+}
+async function searchYt(preset){
+  const q = preset !== undefined ? preset : ($('#ytQ').value||'').trim();
+  if(!q) return;
+  if(preset === undefined) $('#ytQ').value = q;
+  $('#ytResults').innerHTML = '<div style="color:var(--muted);font-size:13px;margin-top:8px">載入中…</div>';
+  try{
+    const r = await api('/api/yt/search?q=' + encodeURIComponent(q));
+    window._yr = r.items || [];
+    $('#ytResults').innerHTML = window._yr.slice(0,18).map((v,i)=>`
+      <div class="item">
+        <img src="${esc(v.pic)}" referrerpolicy="no-referrer">
+        <div class="info"><div class="t">${esc(v.title)}</div><div class="s">${esc(v.author)}${v.dur?' · '+esc(v.dur):''}</div></div>
+        <button class="mbtn red" onclick="playYtIdx(${i})">播</button>
+      </div>`).join('') || '<div style="color:var(--muted);font-size:13px;margin-top:8px">無結果</div>';
+  }catch{ $('#ytResults').innerHTML = '<div style="color:var(--muted);font-size:13px;margin-top:8px">載入失敗</div>'; }
+}
+async function playYtIdx(i){
+  const v = (window._yr||[])[i]; if(!v) return;
+  await api('/api/yt/play', {id: v.id, title: v.title});
+  toast('已推送播放：' + v.title);
 }
 function renderSources(){
   const el = $('#srcList');
