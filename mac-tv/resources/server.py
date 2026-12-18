@@ -617,7 +617,7 @@ BILI_OP = urllib.request.build_opener(
     urllib.request.HTTPSHandler(context=SSL_CTX)
 )
 BILI_INIT = [0.0]
-BILI_BAD = re.compile(r"色情|情色|约炮|福利姬|大尺度|裸聊|博彩|赌博", re.I)
+BILI_BAD = re.compile(r"性感|黑丝|白丝|丝袜|肉丝|蕾丝|擦边|内衣|比基尼|泳装|大尺度|福利姬|诱惑|色情|情色|约炮|裸聊|娇喘|丰胸|乳头|胸部|热舞|低俗|情趣|少妇|嫩模|写真|博彩|赌博|黄片|成人", re.I)
 BV_RE = re.compile(r"(BV[0-9A-Za-z]{10})")
 
 
@@ -632,8 +632,12 @@ def bili_get(url):
 
 
 def bili_search(q, page=1):
-    d = bili_get(f"https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword={urllib.parse.quote(q)}&page={page}")
-    raw = (d.get("data") or {}).get("result") or []
+    if q in ("__popular__", "热门 精选 高能 必看"):
+        d = bili_get(f"https://api.bilibili.com/x/web-interface/popular?pn={page}&ps=24")
+        raw = (d.get("data") or {}).get("list") or []
+    else:
+        d = bili_get(f"https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword={urllib.parse.quote(q)}&page={page}")
+        raw = (d.get("data") or {}).get("result") or []
     out = []
     for it in raw:
         bv = it.get("bvid") or ""

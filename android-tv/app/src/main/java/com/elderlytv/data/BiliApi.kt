@@ -19,7 +19,7 @@ class BiliApi {
         const val REFERER = "https://www.bilibili.com/"
 
         private val BAD_FILTER = Regex(
-            "色情|情色|约炮|福利姬|大尺度|裸聊|博彩|赌博",
+            "性感|黑丝|白丝|丝袜|肉丝|蕾丝|擦边|内衣|比基尼|泳装|大尺度|福利姬|诱惑|色情|情色|约炮|裸聊|娇喘|丰胸|乳头|胸部|热舞|低俗|情趣|少妇|嫩模|写真|博彩|赌博|黄片|成人",
             RegexOption.IGNORE_CASE
         )
         private val BV_REGEX = Regex("""(BV[0-9A-Za-z]{10})""")
@@ -87,10 +87,14 @@ class BiliApi {
     }
 
     fun search(keyword: String, page: Int = 1): List<BiliVideo> {
-        val encoded = URLEncoder.encode(keyword, "UTF-8")
-        val url = "https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword=$encoded&page=$page"
-        val json = getJson(url)
-        val result = json.optJSONObject("data")?.optJSONArray("result") ?: return emptyList()
+        val result = if (keyword == "__popular__" || keyword == "热门 精选 高能 必看") {
+            val json = getJson("https://api.bilibili.com/x/web-interface/popular?pn=$page&ps=24")
+            json.optJSONObject("data")?.optJSONArray("list")
+        } else {
+            val encoded = URLEncoder.encode(keyword, "UTF-8")
+            val url = "https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword=$encoded&page=$page"
+            getJson(url).optJSONObject("data")?.optJSONArray("result")
+        } ?: return emptyList()
         val out = mutableListOf<BiliVideo>()
         for (i in 0 until result.length()) {
             val it = result.optJSONObject(i) ?: continue
