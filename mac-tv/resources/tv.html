@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>酷玩 TV</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0b1022;
+  --panel:#131b35;
+  --card:#192344;
+  --fg:#ffffff;
+  --muted:#b4c4ec;
+  --ring:#fde047;
+  --blue:#3b82f6;
+  --green:#34d399;
+  --pink:#ec4899;
+}
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(135deg,#121b3a 0%,#0b1022 52%,#1a1030 100%);color:var(--fg);font-family:-apple-system,"SF Pro Display","PingFang TC","Noto Sans CJK TC",sans-serif}
+
+.view{position:fixed;inset:0;display:none;flex-direction:column}
+.view.on{display:flex}
+
+/* Home View */
+#v-home{padding:32px 38px 28px;gap:24px}
+.hdr{display:flex;align-items:baseline;justify-content:space-between}
+.clock-wrap{display:flex;align-items:baseline;gap:14px}
+#greet{font-size:24px;font-weight:700;color:#dbe4f8}
+#clock{font-size:48px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+#date{font-size:20px;color:var(--muted);font-weight:500}
+.pill-btn{all:unset;cursor:pointer;padding:10px 18px;border-radius:999px;background:#22305a;border:1.5px solid rgba(255,255,255,.16);color:#fff;font-size:15px;font-weight:700;transition:transform .12s,border-color .12s,background .12s}
+.pill-btn:hover,.pill-btn:focus,.pill-btn.on{background:linear-gradient(90deg,#3b82f6,#8b5cf6);border-color:var(--ring);transform:scale(1.03)}
+
+.home-body{flex:1;display:grid;grid-template-columns:2.25fr 1fr;gap:22px;min-height:0}
+.cards-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:18px;min-height:0}
+.card{all:unset;box-sizing:border-box;cursor:pointer;position:relative;overflow:hidden;border-radius:24px;padding:24px;
+  display:flex;flex-direction:column;justify-content:flex-end;gap:6px;
+  border:2px solid rgba(255,255,255,.18);box-shadow:0 14px 36px rgba(0,0,0,.42);
+  transition:transform .16s cubic-bezier(.2,.8,.2,1),border-color .16s,box-shadow .16s}
+.card:hover,.card:focus{transform:scale(1.028) translateY(-2px);border-color:var(--ring);box-shadow:0 0 0 4px rgba(253,224,71,.25),0 20px 44px rgba(0,0,0,.6)}
+.card.live{background:linear-gradient(135deg,#2563eb,#4f46e5,#6d28d9)}
+.card.dduan{background:linear-gradient(135deg,#059669,#0d9488,#0369a1)}
+.card.bili{background:linear-gradient(135deg,#ec4899,#9333ea)}
+.card.custom{background:linear-gradient(135deg,#f59e0b,#dc2626)}
+.card .badge{position:absolute;top:20px;left:22px;font-size:14px;font-weight:700;padding:5px 12px;border-radius:999px;background:rgba(10,16,34,.45);border:1px solid rgba(255,255,255,.18)}
+.card .t{font-size:32px;font-weight:800;line-height:1.15;text-shadow:0 2px 10px rgba(0,0,0,.28)}
+.card .s{font-size:15px;color:rgba(255,255,255,.86);font-weight:500}
+
+.qr-panel{border-radius:24px;background:linear-gradient(135deg,#1e2952,#131936);border:2px solid rgba(56,189,248,.32);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;gap:10px}
+.qr-panel h2{margin:0;font-size:24px;font-weight:800}
+.qr-panel p{margin:0;font-size:14px;color:var(--muted);line-height:1.5}
+#qrBox{width:196px;height:196px;background:#fff;border-radius:16px;padding:10px;display:grid;place-items:center;margin:6px 0}
+#qrUrl{font-size:14px;font-weight:700;color:var(--ring);word-break:break-all}
+
+/* Sub-pages Header */
+.subhdr{flex:none;display:flex;align-items:center;gap:14px;padding:16px 24px;background:rgba(11,16,34,.75);backdrop-filter:blur(12px);border-bottom:1px solid rgba(255,255,255,.08)}
+.subhdr h1{margin:0;font-size:24px;font-weight:800}
+.subhdr .spacer{flex:1}
+.search-input{width:250px;height:40px;border-radius:999px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;padding:0 16px;font-size:15px;outline:none;user-select:text;-webkit-user-select:text}
+.search-input:focus{border-color:var(--ring);background:rgba(255,255,255,.13)}
+
+.catbar{flex:none;display:flex;gap:8px;overflow-x:auto;padding:12px 24px;border-bottom:1px solid rgba(255,255,255,.06)}
+.catbar::-webkit-scrollbar{display:none}
+.chip{all:unset;cursor:pointer;flex:none;padding:8px 16px;border-radius:999px;font-size:15px;font-weight:700;background:#1d284a;color:#d7e2ff;border:1.5px solid rgba(255,255,255,.1)}
+.chip:hover,.chip:focus{border-color:var(--ring)}
+.chip.on{background:linear-gradient(90deg,#ec4899,#8b5cf6);color:#fff;border-color:rgba(255,255,255,.35)}
+
+/* Grid View (DduanYs & Bilibili) */
+.scroller{flex:1;overflow-y:auto;padding:20px 24px 40px}
+.scroller::-webkit-scrollbar{width:8px}
+.scroller::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:99px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:18px}
+.vcard{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;
+  background:#16203e;border:2px solid rgba(255,255,255,.09);transition:transform .14s,border-color .14s}
+.vcard:hover,.vcard:focus{transform:scale(1.03);border-color:var(--ring)}
+.vcard .thumb{position:relative;aspect-ratio:16/9;background:#0a0e1b;overflow:hidden}
+.vcard.poster .thumb{aspect-ratio:2/3}
+.vcard .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.vcard .dur{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.78);color:#fff;font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px}
+.vcard .meta{padding:11px 12px 13px}
+.vcard .vt{font-size:15px;font-weight:700;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vcard .va{font-size:12px;color:var(--muted);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Live TV Split View */
+#v-live{background:#000}
+.live-wrap{position:relative;flex:1;display:flex;min-height:0}
+.live-side{width:460px;flex:none;background:rgba(14,21,46,.94);border-right:1px solid rgba(255,255,255,.1);display:flex;flex-direction:column;z-index:5;transition:margin-left .2s ease}
+#v-live.full .live-side{margin-left:-460px}
+.live-cols{flex:1;display:grid;grid-template-columns:165px 1fr;min-height:0}
+.live-groups,.live-chs{overflow-y:auto;padding:10px}
+.live-groups{border-right:1px solid rgba(255,255,255,.08)}
+.live-groups::-webkit-scrollbar,.live-chs::-webkit-scrollbar{width:5px}
+.live-groups::-webkit-scrollbar-thumb,.live-chs::-webkit-scrollbar-thumb{background:rgba(255,255,255,.2);border-radius:99px}
+.gitem,.citem{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;width:100%;cursor:pointer;
+  padding:10px 12px;border-radius:12px;margin-bottom:6px;font-size:14px;font-weight:700;color:#dbe4f8;background:#172140;border:1.5px solid transparent}
+.gitem:hover,.citem:hover,.gitem:focus,.citem:focus{border-color:var(--ring)}
+.gitem.on{background:linear-gradient(90deg,#ec4899,#8b5cf6);color:#fff}
+.citem.on{background:#1e3a5f;border-color:var(--green);color:#6ee7b7}
+.live-stage{flex:1;position:relative;background:#000;display:flex;align-items:center;justify-content:center}
+#liveVideo{width:100%;height:100%;object-fit:contain;background:#000}
+.osd{position:absolute;right:24px;bottom:24px;background:rgba(11,16,34,.84);padding:10px 18px;border-radius:14px;font-size:18px;font-weight:700;border:1px solid rgba(255,255,255,.15);display:none}
+.osd.on{display:block}
+.center-msg{position:absolute;background:rgba(11,16,34,.82);padding:12px 22px;border-radius:14px;font-size:18px;font-weight:700;pointer-events:none;display:none}
+.center-msg.on{display:block}
+
+/* Fullscreen Player Overlay */
+#v-player{background:#000;z-index:30}
+#mainVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.p-top,.p-bot{position:relative;z-index:2;display:flex;align-items:center;gap:14px;padding:18px 26px;transition:opacity .25s}
+.p-top{background:linear-gradient(180deg,rgba(0,0,0,.8),transparent)}
+.p-bot{margin-top:auto;background:linear-gradient(0deg,rgba(0,0,0,.85),transparent)}
+#v-player.idle .p-top,#v-player.idle .p-bot{opacity:0;pointer-events:none}
+#pProg{flex:1;height:6px;accent-color:#3b82f6;cursor:pointer}
+
+/* Episode Picker Modal */
+#epModal{position:fixed;inset:0;background:rgba(8,12,26,.86);backdrop-filter:blur(8px);z-index:40;display:none;align-items:center;justify-content:center;padding:30px}
+#epModal.on{display:flex}
+.ep-box{width:min(760px,92vw);max-height:80vh;background:linear-gradient(135deg,#1d274d,#121833);border:2px solid rgba(56,189,248,.35);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:14px}
+.ep-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;overflow-y:auto;padding-right:4px}
+
+/* Virtual Touchpad Cursor */
+#vCursor{position:fixed;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.92);border:3px solid var(--ring);
+  box-shadow:0 2px 12px rgba(0,0,0,.6);pointer-events:none;z-index:999;display:none;transform:translate(-50%,-50%)}
+</style>
+</head>
+<body>
+
+<!-- 1. Home -->
+<section id="v-home" class="view on">
+  <div class="hdr">
+    <div class="clock-wrap">
+      <span id="greet">🌙 晚上好</span>
+      <span id="clock">22:00</span>
+      <span id="date"></span>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="pill-btn" onclick="openView('live')">📺 直播</button>
+      <button class="pill-btn" onclick="openView('dduan')">🎬 低端影視</button>
+      <button class="pill-btn" onclick="openView('bili')">⚡ B站</button>
+    </div>
+  </div>
+
+  <div class="home-body">
+    <div class="cards-grid">
+      <button class="card live" onclick="openView('live')">
+        <span class="badge" id="bLive">🟢 載入中…</span>
+        <span class="t">📺 電視直播</span>
+        <span class="s">台港 · 潮汕閩南 · 音樂 · 歐美日韓 24H 測活</span>
+      </button>
+
+      <button class="card dduan" onclick="openView('dduan')">
+        <span class="badge" id="bDduan">🟢 dduanys.homes</span>
+        <span class="t">🎬 低端影視</span>
+        <span class="s">高清電影 · 劇集 · 動漫 · 多線路與自動測域名</span>
+      </button>
+
+      <button class="card bili" onclick="openView('bili')">
+        <span class="badge">⚡ 免登入零廣告</span>
+        <span class="t">⚡ 哔哩哔哩</span>
+        <span class="s">熱門 · 動漫 · 遊戲 · 科技 · 影評</span>
+      </button>
+
+      <button class="card custom" onclick="openCustomVideos()">
+        <span class="badge" id="bCustom">🔥 0 部收藏</span>
+        <span class="t">⭐ 我的片單</span>
+        <span class="s">手機一鍵推送 BV 號與自定義影片直鏈</span>
+      </button>
+    </div>
+
+    <div class="qr-panel">
+      <h2>📱 手機掃碼遙控</h2>
+      <p>免裝 App · 同 Wi-Fi 直接打開</p>
+      <div id="qrBox"></div>
+      <div id="qrUrl">載入中…</div>
+      <p>支援極簡遙控器、觸控板、滑動調 Mac 音量<br>以及管理直播源、搜低端影視與推 B 站影片</p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Live TV -->
+<section id="v-live" class="view">
+  <div class="live-wrap">
+    <div class="live-side">
+      <div class="subhdr" style="padding:12px 14px">
+        <button class="pill-btn" onclick="openView('home')">← 主頁</button>
+        <h1 style="font-size:19px">電視直播</h1>
+        <span class="spacer"></span>
+        <button class="pill-btn" onclick="refreshLiveNow()">刷新</button>
+      </div>
+      <div class="live-cols">
+        <div class="live-groups" id="liveGroups"></div>
+        <div class="live-chs" id="liveChs"></div>
+      </div>
+    </div>
+    <div class="live-stage" onclick="toggleLiveFull()">
+      <video id="liveVideo" autoplay playsinline></video>
+      <div id="liveMsg" class="center-msg">正在載入頻道…</div>
+      <div id="liveOsd" class="osd"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. DduanYs -->
+<section id="v-dduan" class="view">
+  <div class="subhdr">
+    <button class="pill-btn" onclick="openView('home')">← 主頁</button>
+    <h1>🎬 低端影視</h1>
+    <span id="dduanDom" style="font-size:14px;font-weight:700;color:var(--green)"></span>
+    <span class="spacer"></span>
+    <input id="dduanQ" class="search-input" placeholder="搜電影 / 電視劇 / 動漫…" onkeydown="if(event.key==='Enter')searchDduan()">
+    <button class="pill-btn" onclick="searchDduan()">搜尋</button>
+    <button class="pill-btn" onclick="probeDduanDomains()">測域名</button>
+  </div>
+  <div class="catbar" id="dduanCats"></div>
+  <div class="scroller" id="dduanScroll">
+    <div id="dduanStatus" style="text-align:center;color:var(--muted);padding:40px;font-size:18px;display:none"></div>
+    <div class="pgrid" id="dduanGrid"></div>
+  </div>
+</section>
+
+<!-- 4. Bilibili -->
+<section id="v-bili" class="view">
+  <div class="subhdr">
+    <button class="pill-btn" onclick="openView('home')">← 主頁</button>
+    <h1>⚡ 哔哩哔哩</h1>
+    <span class="spacer"></span>
+    <input id="biliQ" class="search-input" placeholder="搜 B 站影片…" onkeydown="if(event.key==='Enter')searchBili()">
+    <button class="pill-btn" onclick="searchBili()">搜尋</button>
+  </div>
+  <div class="catbar" id="biliCats"></div>
+  <div class="scroller" id="biliScroll">
+    <div id="biliStatus" style="text-align:center;color:var(--muted);padding:40px;font-size:18px;display:none"></div>
+    <div class="vgrid" id="biliGrid"></div>
+  </div>
+</section>
+
+<!-- 5. Video Player -->
+<section id="v-player" class="view">
+  <video id="mainVideo" autoplay playsinline></video>
+  <div id="playerMsg" class="center-msg" style="left:50%;top:50%;transform:translate(-50%,-50%)">正在載入影片…</div>
+  <div class="p-top">
+    <button class="pill-btn" onclick="closePlayer()">← 返回</button>
+    <h1 id="playerTitle" style="margin:0;font-size:22px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">播放中</h1>
+  </div>
+  <div class="p-bot">
+    <button class="pill-btn" id="pToggle" onclick="toggleMainPlay()">暫停</button>
+    <input type="range" id="pProg" min="0" max="1000" value="0" oninput="seekMainPct(this.value)">
+    <span id="pTime" style="font-size:15px;font-weight:700;font-variant-numeric:tabular-nums">00:00 / 00:00</span>
+  </div>
+</section>
+
+<!-- Episode Picker Modal -->
+<div id="epModal" onclick="if(event.target===this)closeEpModal()">
+  <div class="ep-box">
+    <div style="display:flex;align-items:center;gap:12px">
+      <h2 id="epTitle" style="margin:0;flex:1;font-size:22px">選集與線路</h2>
+      <button class="pill-btn" onclick="closeEpModal()">關閉</button>
+    </div>
+    <div id="epSources" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+    <div class="ep-grid" id="epGrid"></div>
+  </div>
+</div>
+
+<div id="vCursor"></div>
+
+<script src="/hls.min.js"></script>
+<script src="/qrcode.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+let CFG={channels:[],biliCategories:[],customVideos:[]};
+let CUR_VIEW='home', PREV_VIEW='home';
+let liveHls=null, mainHls=null, curLiveCh=null, curLiveGrp='', liveGroups=[];
+let dduanCat='/movie', dduanPage=1, dduanBusy=false, dduanMore=true, dduanSearch=false;
+let biliCat='', biliOpenCustom=false;
+
+function esc(s){return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function reportState(screen, title){
+  fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({screen,title})}).catch(()=>{});
+}
+
+function updateClock(){
+  const d=new Date(), h=d.getHours(), m=String(d.getMinutes()).padStart(2,'0');
+  $('#greet').textContent = h<6?'🦉 夜貓模式':h<12?'☀️ 早安':h<14?'🌤️ 午安':h<18?'✨ 下午好':'🌙 晚上好';
+  $('#clock').textContent = `${String(h).padStart(2,'0')}:${m}`;
+  $('#date').textContent = d.toLocaleDateString('zh-Hant',{month:'long',day:'numeric',weekday:'long'});
+}
+setInterval(updateClock, 5000); updateClock();
+
+function openView(name){
+  if(CUR_VIEW==='live' && name!=='live') stopLive();
+  if(CUR_VIEW==='player' && name!=='player') stopMainPlayer();
+  if(name!=='player') PREV_VIEW = name;
+  CUR_VIEW = name;
+  ['home','live','dduan','bili','player'].forEach(k=>$('#v-'+k).classList.toggle('on', k===name));
+  if(name==='home'){ reportState('home','主頁'); loadMeta(); }
+  if(name==='live'){ reportState('live', curLiveCh?curLiveCh.name:'電視直播'); initLiveView(); }
+  if(name==='dduan'){ reportState('dduan','低端影視'); initDduanView(); }
+  if(name==='bili'){ reportState('bili','哔哩哔哩'); initBiliView(); }
+}
+
+function openCustomVideos(){ biliOpenCustom=true; openView('bili'); }
+
+async function loadMeta(){
+  try{
+    const [st, cfg] = await Promise.all([fetch('/api/state').then(r=>r.json()), fetch('/api/config').then(r=>r.json())]);
+    CFG = cfg;
+    $('#bLive').textContent = cfg.totalChannels ? `🟢 ${cfg.totalChannels} 個可播頻道` : '⏳ 背景測活中…';
+    $('#bDduan').textContent = '🟢 ' + (st.dduanActive||'dduanys.homes').replace(/^https?:\/\//,'');
+    $('#bCustom').textContent = `🔥 ${(cfg.customVideos||[]).length} 部收藏`;
+    if(st.remoteUrl && $('#qrUrl').textContent !== st.remoteUrl){
+      $('#qrUrl').textContent = st.remoteUrl;
+      $('#qrBox').innerHTML = '';
+      if(window.QRCode) new QRCode($('#qrBox'), {text: st.remoteUrl, width:176, height:176, colorDark:'#0b1022', colorLight:'#ffffff'});
+    }
+    if(CUR_VIEW==='live') renderLiveLists();
+  }catch{}
+}
+loadMeta();
+setInterval(loadMeta, 15000);
+
+/* ---------- Live TV ---------- */
+function initLiveView(){
+  $('#v-live').classList.remove('full');
+  renderLiveLists();
+  if(!curLiveCh && CFG.channels.length) playLiveChannel(CFG.channels[0]);
+}
+function renderLiveLists(){
+  const counts={}; liveGroups=[];
+  (CFG.channels||[]).forEach(c=>{ if(!counts[c.group]){counts[c.group]=0;liveGroups.push(c.group);} counts[c.group]++; });
+  if(!curLiveGrp || !counts[curLiveGrp]) curLiveGrp = liveGroups[0] || '';
+  $('#liveGroups').innerHTML = liveGroups.map(g=>`<button class="gitem ${g===curLiveGrp?'on':''}" onclick="selectLiveGroup('${esc(g)}')"><span>${esc(g)}</span><small>${counts[g]}</small></button>`).join('');
+  const list = (CFG.channels||[]).filter(c=>c.group===curLiveGrp);
+  window._liveList = list;
+  $('#liveChs').innerHTML = list.map((c,i)=>`<button class="citem ${curLiveCh&&curLiveCh.url===c.url?'on':''}" onclick="playLiveChannel(window._liveList[${i}])"><span>${esc(c.name)}</span></button>`).join('');
+}
+function selectLiveGroup(g){ curLiveGrp=g; renderLiveLists(); }
+function toggleLiveFull(){ $('#v-live').classList.toggle('full'); }
+function showLiveOsd(t){ const o=$('#liveOsd'); o.textContent=t; o.classList.add('on'); clearTimeout(o._t); o._t=setTimeout(()=>o.classList.remove('on'),3500); }
+function stopLive(){
+  if(liveHls){ liveHls.destroy(); liveHls=null; }
+  const v=$('#liveVideo'); v.pause(); v.removeAttribute('src'); v.load();
+}
+function attachStream(videoEl, isLive, url, ref, onErr){
+  const proxied = '/p?u=' + encodeURIComponent(url) + (ref ? '&r=' + encodeURIComponent(ref) : '');
+  if(isLive && liveHls){ liveHls.destroy(); liveHls=null; }
+  if(!isLive && mainHls){ mainHls.destroy(); mainHls=null; }
+  const isM3u8 = url.toLowerCase().includes('.m3u8');
+  if(isM3u8 && videoEl.canPlayType('application/vnd.apple.mpegurl')){
+    videoEl.src = proxied;
+    videoEl.play().catch(()=>{});
+  } else if(isM3u8 && window.Hls && Hls.isSupported()){
+    const h = new Hls({maxBufferLength:25, manifestLoadingTimeOut:10000});
+    h.on(Hls.Events.ERROR, (e,d)=>{ if(d.fatal && onErr) onErr(); });
+    h.loadSource(proxied); h.attachMedia(videoEl);
+    videoEl.play().catch(()=>{});
+    if(isLive) liveHls=h; else mainHls=h;
+  } else {
+    videoEl.src = proxied;
+    videoEl.play().catch(()=>{});
+  }
+}
+function playLiveChannel(ch, tryIdx=0){
+  if(!ch) return;
+  curLiveCh = ch;
+  if(ch.group && ch.group!==curLiveGrp) curLiveGrp = ch.group;
+  renderLiveLists();
+  reportState('live', ch.name);
+  showLiveOsd(`${ch.group||''} · ${ch.name}`);
+  const msg=$('#liveMsg'); msg.textContent=`正在載入 ${ch.name}…`; msg.classList.add('on');
+  const urls = [ch.url].concat(ch.backupUrls||[]);
+  const u = urls[tryIdx] || ch.url;
+  const v = $('#liveVideo');
+  v.onplaying = ()=> msg.classList.remove('on');
+  v.onerror = ()=>{
+    if(tryIdx+1 < urls.length) playLiveChannel(ch, tryIdx+1);
+    else { msg.textContent=`無法播放 ${ch.name}（可換下一台）`; msg.classList.add('on'); }
+  };
+  attachStream(v, true, u, ch.referer||'', v.onerror);
+}
+function stepLive(delta){
+  const all = CFG.channels||[]; if(!all.length) return;
+  const i = all.findIndex(c=>curLiveCh && c.url===curLiveCh.url);
+  const next = all[(i<0?0:(i+delta+all.length)%all.length)];
+  playLiveChannel(next);
+}
+async function refreshLiveNow(){
+  showLiveOsd('正在測活刷新頻道…');
+  const r = await fetch('/api/live/refresh',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>r.json());
+  showLiveOsd(r.msg||'刷新完成');
+  await loadMeta();
+}
+
+/* ---------- DduanYs ---------- */
+const DDUAN_CATS=[['/','🔥 最新推薦'],['/movie','🎬 電影'],['/series','📺 劇集'],['/variety','😂 綜藝'],['/anime','⚡ 動漫']];
+function initDduanView(){
+  renderDduanCats();
+  if(!$('#dduanGrid').children.length) loadDduanCat(dduanCat);
+}
+function renderDduanCats(){
+  $('#dduanCats').innerHTML = DDUAN_CATS.map(([p,l])=>`<button class="chip ${p===dduanCat?'on':''}" onclick="loadDduanCat('${p}')">${l}</button>`).join('');
+}
+async function loadDduanCat(cat){
+  dduanCat=cat; dduanPage=1; dduanMore=true; dduanSearch=false; dduanBusy=true;
+  renderDduanCats();
+  $('#dduanGrid').innerHTML='';
+  $('#dduanStatus').textContent='正在載入低端影視…'; $('#dduanStatus').style.display='block';
+  try{
+    const r = await fetch(`/api/dduan/list?cat=${encodeURIComponent(cat)}&page=1`).then(r=>r.json());
+    $('#dduanDom').textContent = '🟢 ' + (r.active||'').replace(/^https?:\/\//,'');
+    dduanBusy=false;
+    if(!(r.items||[]).length){ $('#dduanStatus').textContent='載入失敗，請點「測域名」切換備用域名'; return; }
+    $('#dduanStatus').style.display='none';
+    window._dduanSeen = new Set();
+    appendDduanItems(r.items);
+  }catch{ dduanBusy=false; $('#dduanStatus').textContent='連線失敗'; }
+}
+function appendDduanItems(items){
+  const g=$('#dduanGrid');
+  items.forEach(it=>{
+    if(window._dduanSeen.has(it.path)) return;
+    window._dduanSeen.add(it.path);
+    const btn=document.createElement('button');
+    btn.className='vcard poster';
+    btn.innerHTML=`<div class="thumb"><img src="/p?u=${encodeURIComponent(it.cover)}" loading="lazy"></div><div class="meta"><div class="vt">${esc(it.title)}</div></div>`;
+    btn.onclick=()=>openDduanMovie(it);
+    g.appendChild(btn);
+  });
+}
+$('#dduanScroll').addEventListener('scroll', async e=>{
+  const el=e.target;
+  if(dduanBusy || !dduanMore || dduanSearch) return;
+  if(el.scrollTop + el.clientHeight >= el.scrollHeight - 260){
+    dduanBusy=true; dduanPage++;
+    try{
+      const r = await fetch(`/api/dduan/list?cat=${encodeURIComponent(dduanCat)}&page=${dduanPage}`).then(r=>r.json());
+      if(!(r.items||[]).length) dduanMore=false; else appendDduanItems(r.items);
+    }catch{}
+    dduanBusy=false;
+  }
+});
+async function searchDduan(){
+  const q=$('#dduanQ').value.trim(); if(!q) return;
+  dduanSearch=true; dduanCat=''; renderDduanCats();
+  $('#dduanGrid').innerHTML=''; $('#dduanStatus').textContent=`搜尋「${q}」中…`; $('#dduanStatus').style.display='block';
+  const r = await fetch('/api/dduan/search?q='+encodeURIComponent(q)).then(r=>r.json());
+  if(!(r.items||[]).length){ $('#dduanStatus').textContent='沒有找到相關影片'; return; }
+  $('#dduanStatus').style.display='none';
+  window._dduanSeen=new Set(); appendDduanItems(r.items);
+}
+async function probeDduanDomains(){
+  $('#dduanDom').textContent='⏳ 檢測備用域名中…';
+  const r = await fetch('/api/dduan/domains',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(r=>r.json());
+  const ok = (r.statuses||[]).filter(x=>x.ok).length;
+  $('#dduanDom').textContent = `🟢 ${(r.active||'').replace(/^https?:\/\//,'')} (${ok}個可用)`;
+  loadDduanCat(dduanCat||'/movie');
+}
+async function openDduanMovie(it){
+  $('#epTitle').textContent = it.title + '（載入線路…）';
+  $('#epSources').innerHTML=''; $('#epGrid').innerHTML='';
+  $('#epModal').classList.add('on');
+  const r = await fetch('/api/dduan/detail?path='+encodeURIComponent(it.path)).then(r=>r.json());
+  const srcs = r.sources || [];
+  const ref = (r.active||'https://dduanys.homes') + '/';
+  if(!srcs.length){ $('#epTitle').textContent = it.title + '（暫無播放源）'; return; }
+  if(srcs.length===1 && srcs[0].episodes.length===1){
+    closeEpModal();
+    openPlayer(srcs[0].episodes[0].url, it.title, ref);
+    return;
+  }
+  $('#epTitle').textContent = it.title;
+  window._epSrcs = srcs; window._epRef = ref; window._epTitle = it.title;
+  selectEpSource(0);
+}
+function selectEpSource(idx){
+  const srcs=window._epSrcs||[];
+  $('#epSources').innerHTML = srcs.map((s,i)=>`<button class="chip ${i===idx?'on':''}" onclick="selectEpSource(${i})">${esc(s.name)} (${s.episodes.length}集)</button>`).join('');
+  const eps=(srcs[idx]||{}).episodes||[];
+  $('#epGrid').innerHTML = eps.map((ep,i)=>`<button class="pill-btn" style="text-align:center" onclick="playEp(${idx},${i})">${esc(ep.label)}</button>`).join('');
+}
+function playEp(si, ei){
+  const ep = window._epSrcs[si].episodes[ei];
+  closeEpModal();
+  openPlayer(ep.url, `${window._epTitle} · ${ep.label}`, window._epRef);
+}
+function closeEpModal(){ $('#epModal').classList.remove('on'); }
+
+/* ---------- Bilibili ---------- */
+function initBiliView(){
+  renderBiliCats();
+  if(biliOpenCustom){ biliOpenCustom=false; showCustomVideos(); return; }
+  if(!biliCat && (CFG.biliCategories||[]).length) selectBiliCat(CFG.biliCategories[0].id);
+}
+function renderBiliCats(){
+  const cats = CFG.biliCategories||[];
+  $('#biliCats').innerHTML = `<button class="chip ${biliCat==='__custom__'?'on':''}" onclick="showCustomVideos()">⭐ 我的片單</button>` +
+    cats.map(c=>`<button class="chip ${c.id===biliCat?'on':''}" onclick="selectBiliCat('${esc(c.id)}')">${esc(c.name)}</button>`).join('');
+}
+function showCustomVideos(){
+  biliCat='__custom__'; renderBiliCats();
+  const list = CFG.customVideos||[];
+  const g=$('#biliGrid'); g.innerHTML='';
+  if(!list.length){ $('#biliStatus').textContent='尚無收藏影片，可在手機掃碼頁貼上 BV 號或連結加入'; $('#biliStatus').style.display='block'; return; }
+  $('#biliStatus').style.display='none';
+  list.forEach(v=>{
+    const btn=document.createElement('button'); btn.className='vcard';
+    btn.innerHTML=`<div class="thumb">${v.cover?`<img src="/p?u=${encodeURIComponent(v.cover)}&r=${encodeURIComponent('https://www.bilibili.com/')}">`:''}<span class="dur">${v.type==='bili'?'B站':'直鏈'}</span></div><div class="meta"><div class="vt">${esc(v.title)}</div><div class="va">${esc(v.author||v.target)}</div></div>`;
+    btn.onclick=()=> v.type==='bili' ? playBiliVideo(v.target, 0, v.title) : openPlayer(v.target, v.title, '');
+    g.appendChild(btn);
+  });
+}
+function selectBiliCat(id){
+  biliCat=id; renderBiliCats();
+  const cat=(CFG.biliCategories||[]).find(c=>c.id===id);
+  if(cat) fetchBiliList(cat.keyword);
+}
+function searchBili(kw){
+  const q = kw !== undefined ? kw : $('#biliQ').value.trim();
+  if(!q) return;
+  $('#biliQ').value = q;
+  biliCat=''; renderBiliCats();
+  fetchBiliList(q);
+}
+async function fetchBiliList(q){
+  $('#biliGrid').innerHTML=''; $('#biliStatus').textContent=`正在載入「${q}」…`; $('#biliStatus').style.display='block';
+  try{
+    const r = await fetch('/api/bili/search?q='+encodeURIComponent(q)).then(r=>r.json());
+    const list = r.items||[];
+    if(!list.length){ $('#biliStatus').textContent='沒有找到相關影片'; return; }
+    $('#biliStatus').style.display='none';
+    const g=$('#biliGrid');
+    list.forEach(v=>{
+      const btn=document.createElement('button'); btn.className='vcard';
+      btn.innerHTML=`<div class="thumb"><img src="/p?u=${encodeURIComponent(v.pic)}&r=${encodeURIComponent('https://www.bilibili.com/')}" loading="lazy"><span class="dur">${esc(v.dur)}</span></div><div class="meta"><div class="vt">${esc(v.title)}</div><div class="va">${esc(v.author)}</div></div>`;
+      btn.onclick=()=>playBiliVideo(v.bvid, v.cid, v.title);
+      g.appendChild(btn);
+    });
+  }catch{ $('#biliStatus').textContent='載入失敗'; }
+}
+async function playBiliVideo(bvid, cid, title){
+  openView('player');
+  $('#playerTitle').textContent = title || bvid;
+  reportState('player', title || bvid);
+  const msg=$('#playerMsg'); msg.textContent='正在解析 B 站影片…'; msg.classList.add('on');
+  const r = await fetch(`/api/bili/playurl?bvid=${encodeURIComponent(bvid)}&cid=${cid||0}`).then(r=>r.json());
+  if(!r.ok || !r.url){ msg.textContent='無法解析此影片（可能需要大會員）'; return; }
+  startMainStream(r.url, 'https://www.bilibili.com/');
+}
+
+/* ---------- Fullscreen Player ---------- */
+let pIdleT=null;
+function armPlayerHud(){
+  $('#v-player').classList.remove('idle');
+  clearTimeout(pIdleT);
+  pIdleT = setTimeout(()=>$('#v-player').classList.add('idle'), 4000);
+}
+$('#v-player').addEventListener('mousemove', armPlayerHud);
+function openPlayer(url, title, ref){
+  openView('player');
+  $('#playerTitle').textContent = title || '播放中';
+  reportState('player', title || '播放中');
+  startMainStream(url, ref || '');
+}
+function startMainStream(url, ref){
+  const v=$('#mainVideo'), msg=$('#playerMsg');
+  msg.textContent='載入中…'; msg.classList.add('on');
+  v.onplaying = ()=>{ msg.classList.remove('on'); armPlayerHud(); };
+  v.onerror = ()=>{ msg.textContent='播放失敗'; msg.classList.add('on'); };
+  attachStream(v, false, url, ref, v.onerror);
+}
+function stopMainPlayer(){
+  if(mainHls){ mainHls.destroy(); mainHls=null; }
+  const v=$('#mainVideo'); v.pause(); v.removeAttribute('src'); v.load();
+}
+function closePlayer(){ stopMainPlayer(); openView(PREV_VIEW || 'home'); }
+function toggleMainPlay(){
+  const v=$('#mainVideo');
+  if(v.paused) v.play().catch(()=>{}); else v.pause();
+  $('#pToggle').textContent = v.paused ? '播放' : '暫停';
+  armPlayerHud();
+}
+function seekMainPct(val){
+  const v=$('#mainVideo');
+  if(v.duration && isFinite(v.duration)) v.currentTime = (val/1000) * v.duration;
+}
+function fmtT(s){ s=Math.max(0,Math.floor(s||0)); const m=Math.floor(s/60), r=s%60, h=Math.floor(m/60); return h?`${h}:${String(m%60).padStart(2,'0')}:${String(r).padStart(2,'0')}`:`${String(m).padStart(2,'0')}:${String(r).padStart(2,'0')}`; }
+setInterval(()=>{
+  const v=$('#mainVideo');
+  if(CUR_VIEW==='player' && v.duration && isFinite(v.duration)){
+    $('#pProg').value = Math.round((v.currentTime/v.duration)*1000);
+    $('#pTime').textContent = `${fmtT(v.currentTime)} / ${fmtT(v.duration)}`;
+    $('#pToggle').textContent = v.paused ? '播放' : '暫停';
+  }
+}, 500);
+
+/* ---------- Keyboard & Phone SSE Remote ---------- */
+document.addEventListener('keydown', e=>{
+  if(e.target.tagName==='INPUT') return;
+  if(e.key==='Escape'){
+    if($('#epModal').classList.contains('on')) closeEpModal();
+    else if(CUR_VIEW==='player') closePlayer();
+    else if(CUR_VIEW==='live' && $('#v-live').classList.contains('full')) toggleLiveFull();
+    else if(CUR_VIEW!=='home') openView('home');
+  } else if(e.key===' '){
+    if(CUR_VIEW==='player'){ e.preventDefault(); toggleMainPlay(); }
+    else if(CUR_VIEW==='live'){ e.preventDefault(); const v=$('#liveVideo'); v.paused?v.play():v.pause(); }
+  } else if(CUR_VIEW==='live'){
+    if(e.key==='ArrowUp'){ e.preventDefault(); stepLive(-1); }
+    else if(e.key==='ArrowDown'){ e.preventDefault(); stepLive(1); }
+    else if(e.key==='Enter'){ e.preventDefault(); toggleLiveFull(); }
+  } else if(CUR_VIEW==='player'){
+    const v=$('#mainVideo');
+    if(e.key==='ArrowLeft'){ v.currentTime=Math.max(0,v.currentTime-15); armPlayerHud(); }
+    else if(e.key==='ArrowRight'){ v.currentTime=v.currentTime+15; armPlayerHud(); }
+  }
+});
+
+/* Virtual Touchpad Cursor */
+let cx=window.innerWidth/2, cy=window.innerHeight/2, cTimer=null;
+function handleMouse(m){
+  const cur=$('#vCursor');
+  if(m.dx||m.dy){
+    cx=Math.max(0,Math.min(window.innerWidth-1,cx+m.dx*1.7));
+    cy=Math.max(0,Math.min(window.innerHeight-1,cy+m.dy*1.7));
+  }
+  cur.style.left=cx+'px'; cur.style.top=cy+'px'; cur.style.display='block';
+  clearTimeout(cTimer); cTimer=setTimeout(()=>cur.style.display='none', 5000);
+  if(m.b===1){
+    cur.style.display='none';
+    const el=document.elementFromPoint(cx,cy);
+    cur.style.display='block';
+    if(el) el.click();
+  } else if(m.b===3){
+    handleCmd('back');
+  }
+  if(m.s){
+    const el=document.elementFromPoint(cx,cy);
+    let sc=el;
+    while(sc && sc!==document.body){
+      if(sc.scrollHeight > sc.clientHeight + 10){ sc.scrollBy({top:m.s*45,behavior:'smooth'}); break; }
+      sc=sc.parentElement;
+    }
+  }
+}
+
+function handleCmd(cmd){
+  if(cmd==='home') openView('home');
+  else if(cmd==='live') openView('live');
+  else if(cmd==='dduan') openView('dduan');
+  else if(cmd==='bili') openView('bili');
+  else if(cmd==='back'){
+    if($('#epModal').classList.contains('on')) closeEpModal();
+    else if(CUR_VIEW==='player') closePlayer();
+    else if(CUR_VIEW==='live' && $('#v-live').classList.contains('full')) toggleLiveFull();
+    else if(CUR_VIEW!=='home') openView('home');
+  } else if(cmd==='full'){
+    if(CUR_VIEW==='live') toggleLiveFull();
+    else if(CUR_VIEW==='player') armPlayerHud();
+  } else if(cmd==='play_pause'){
+    if(CUR_VIEW==='player') toggleMainPlay();
+    else if(CUR_VIEW==='live'){ const v=$('#liveVideo'); v.paused?v.play():v.pause(); }
+  } else if(cmd==='ch_prev' || (cmd==='up' && CUR_VIEW==='live')) stepLive(-1);
+  else if(cmd==='ch_next' || (cmd==='down' && CUR_VIEW==='live')) stepLive(1);
+  else if(cmd==='left' && CUR_VIEW==='player'){ $('#mainVideo').currentTime=Math.max(0,$('#mainVideo').currentTime-15); armPlayerHud(); }
+  else if(cmd==='right' && CUR_VIEW==='player'){ $('#mainVideo').currentTime+=15; armPlayerHud(); }
+  else if(cmd==='enter'){
+    if(CUR_VIEW==='live') toggleLiveFull();
+    else if(CUR_VIEW==='player') toggleMainPlay();
+    else if(document.activeElement && document.activeElement.click) document.activeElement.click();
+  } else if(cmd==='up' || cmd==='down'){
+    const sc = CUR_VIEW==='dduan'?$('#dduanScroll'):CUR_VIEW==='bili'?$('#biliScroll'):null;
+    if(sc) sc.scrollBy({top: cmd==='down'?280:-280, behavior:'smooth'});
+  }
+}
+
+/* Connect SSE */
+(function connectSSE(){
+  const es = new EventSource('/api/events');
+  es.onmessage = ev => {
+    try{
+      const msg = JSON.parse(ev.data);
+      const d = msg.data || {};
+      if(msg.type==='cmd') handleCmd(d.cmd);
+      else if(msg.type==='mouse') handleMouse(d);
+      else if(msg.type==='play_channel'){ openView('live'); playLiveChannel(d); }
+      else if(msg.type==='play_bili'){ playBiliVideo(d.bvid, d.cid||0, d.title||d.bvid); }
+      else if(msg.type==='play_url'){ openPlayer(d.url, d.title||'播放中', d.referer||''); }
+      else if(msg.type==='search_bili'){ openView('bili'); searchBili(d.q); }
+      else if(msg.type==='config_updated'){ loadMeta(); }
+    }catch{}
+  };
+  es.onerror = ()=>{ es.close(); setTimeout(connectSSE, 2000); };
+})();
+</script>
+</body>
+</html>
