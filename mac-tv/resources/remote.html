@@ -459,9 +459,12 @@ async function playDduanIdx(i){
   toast(r.ok ? ('電視開播：' + v.title) : (r.error || '無法播放'));
 }
 const YT_QUICK = [
-  ['台灣新聞直播 LIVE','台灣直播'],['時事 政治 國際 政論 深度分析','時事政治'],['華語流行 音樂 MV 4K','華語MV'],['lofi hip hop radio beats','Lofi'],
-  ['科技 数码 评测 4K','科技數碼'],['電影解說 高分 影評','電影影評'],['台灣 美食 探店 Vlog','美食探店'],
-  ['遊戲 實況 精華 4K','遊戲電競'],['4K 紀錄片 自然 歷史 宇宙','紀錄片']
+  ['台灣新聞直播 LIVE','台灣直播'],['時事 政治 國際 政論 深度分析','時事政治'],
+  ['讀書 講書 聽書 好書推薦 播客','讀書聽書'],['歐美電影 高分電影 影評 解說','歐美電影'],
+  ['美劇 英劇 歐美電視劇 推薦 解說','歐美劇集'],['攝影 教學 相機評測 調色 構圖','攝影'],
+  ['旅遊 環球旅行 Vlog 4K','旅遊'],['戶外 徒步 露營 探險 Vlog 4K','戶外露營'],
+  ['華語流行 音樂 MV 4K','音樂'],['lofi hip hop radio beats','Lofi'],
+  ['4K 紀錄片 自然 歷史 宇宙','紀錄片']
 ];
 function initYtQuick(){
   $('#ytQuickCats').innerHTML = YT_QUICK.map(([q,l])=>`<button class="cat-chip" onclick="searchYt('${esc(q)}')">${esc(l)}</button>`).join('');

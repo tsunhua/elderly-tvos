@@ -116,15 +116,16 @@ def toggle_mac_mute():
 DEFAULT_BILI_CATS = [
     {"id": "hot", "name": "🔥 熱門精選", "keyword": "热门 精选 高能 必看"},
     {"id": "politics", "name": "🏛️ 時事政治", "keyword": "时事 政治 国际 深度 解读"},
-    {"id": "movie", "name": "🎬 電影解說", "keyword": "电影解说 高分电影 完整版"},
-    {"id": "anime", "name": "⚡ 動漫番劇", "keyword": "动漫 新番 鬼畜 高燃混剪"},
-    {"id": "game", "name": "🎮 遊戲電競", "keyword": "游戏 实况 电竞 攻略 集锦"},
+    {"id": "books", "name": "📚 讀書聽書", "keyword": "读书 听书 讲书 好书推荐 播客"},
+    {"id": "usmovie", "name": "🎬 歐美電影", "keyword": "欧美电影 高分电影 影评 解说"},
+    {"id": "usseries", "name": "📺 歐美劇集", "keyword": "美剧 英剧 欧美电视剧 推荐 解说"},
+    {"id": "photo", "name": "📷 攝影創作", "keyword": "摄影 教学 相机评测 调色 构图"},
+    {"id": "travel", "name": "✈️ 旅遊戶外", "keyword": "旅游 旅行 户外 露营 徒步 Vlog"},
+    {"id": "music", "name": "🎵 音樂現場", "keyword": "音乐 MV Live 现场 华语 欧美"},
     {"id": "tech", "name": "💻 科技數碼", "keyword": "科技 数码 评测 AI 硬件"},
-    {"id": "variety", "name": "😂 綜藝搞笑", "keyword": "综艺 搞笑 沙雕 脱口秀"},
-    {"id": "music", "name": "🎵 音樂現場", "keyword": "音乐 MV Live 现场 华语"},
-    {"id": "vlog", "name": "🍜 探店Vlog", "keyword": "Vlog 探店 美食 旅行 日常"},
     {"id": "doc", "name": "🌍 紀錄探索", "keyword": "纪录片 人文 历史 宇宙 探索"},
-    {"id": "sport", "name": "🏀 體育健身", "keyword": "NBA 足球 健身 体育 集锦"},
+    {"id": "anime", "name": "⚡ 動漫番劇", "keyword": "动漫 新番 高燃混剪"},
+    {"id": "vlog", "name": "🍜 美食探店", "keyword": "Vlog 探店 美食 日常"},
 ]
 
 DEFAULT_LIVE_SOURCES = [
@@ -194,8 +195,13 @@ def load_config():
                 for k in CFG:
                     if k in loaded:
                         CFG[k] = loaded[k]
-                if not any(c.get("id") == "politics" for c in CFG.get("biliCategories") or []):
-                    CFG["biliCategories"].insert(1, {"id": "politics", "name": "🏛️ 時事政治", "keyword": "时事 政治 国际 深度 解读"})
+                existing_cat_ids = {c.get("id") for c in (CFG.get("biliCategories") or [])}
+                added_cat = False
+                for dc in DEFAULT_BILI_CATS:
+                    if dc["id"] not in existing_cat_ids and dc["id"] in ("politics", "books", "usmovie", "usseries", "photo", "travel"):
+                        CFG["biliCategories"].insert(1, dict(dc))
+                        added_cat = True
+                if added_cat:
                     save_config_locked()
             except Exception:
                 pass
