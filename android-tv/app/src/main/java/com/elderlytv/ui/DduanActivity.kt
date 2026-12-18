@@ -102,6 +102,7 @@ class DduanActivity : BaseTvActivity() {
     private fun checkDomainsNow() {
         tvDomainStatus.text = "⏳ 正在檢測備用域名…"
         Thread {
+            App.instance.dduanApi.clearCache()
             val statuses = App.instance.dduanApi.refreshDomains()
             val okCount = statuses.count { it.ok }
             runOnUiThread {

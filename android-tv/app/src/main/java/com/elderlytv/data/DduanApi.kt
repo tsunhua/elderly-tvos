@@ -4,6 +4,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.net.URLEncoder
 import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -88,6 +89,17 @@ class DduanApi(private val store: ConfigStore) {
     @Volatile
     var domainStatuses: List<DomainStatus> = emptyList()
         private set
+
+    private data class CacheEntry<T>(val data: T, val timeMs: Long)
+    private val listCache = ConcurrentHashMap<String, CacheEntry<List<DduanItem>>>()
+    private val detailCache = ConcurrentHashMap<String, CacheEntry<List<DduanSource>>>()
+    private val listTtlMs = 30L * 60 * 1000L // 30 minutes
+    private val detailTtlMs = 20L * 60 * 1000L // 20 minutes
+
+    fun clearCache() {
+        listCache.clear()
+        detailCache.clear()
+    }
 
     fun isDomainCheckStale(): Boolean {
         return lastCheckTime == 0L || (System.currentTimeMillis() - lastCheckTime) >= 6L * 60 * 60 * 1000L
@@ -186,14 +198,25 @@ class DduanApi(private val store: ConfigStore) {
         return ""
     }
 
-    fun fetchList(categoryPath: String, page: Int = 1): List<DduanItem> {
+    fun fetchList(categoryPath: String, page: Int = 1, forceRefresh: Boolean = false): List<DduanItem> {
         val path = when {
             categoryPath == "/" -> if (page <= 1) "/" else "/movie/page/$page"
             page <= 1 -> categoryPath
             else -> "$categoryPath/page/$page"
         }
+        val now = System.currentTimeMillis()
+        if (!forceRefresh) {
+            val cached = listCache[path]
+            if (cached != null && now - cached.timeMs < listTtlMs && cached.data.isNotEmpty()) {
+                return cached.data
+            }
+        }
         val html = fetchHtml(path)
-        return parseCards(html)
+        val items = parseCards(html)
+        if (items.isNotEmpty()) {
+            listCache[path] = CacheEntry(items, now)
+        }
+        return items.ifEmpty { listCache[path]?.data.orEmpty() }
     }
 
     fun search(query: String): List<DduanItem> {
@@ -222,9 +245,16 @@ class DduanApi(private val store: ConfigStore) {
         return seen.values.toList()
     }
 
-    fun fetchSources(moviePath: String): List<DduanSource> {
+    fun fetchSources(moviePath: String, forceRefresh: Boolean = false): List<DduanSource> {
+        val now = System.currentTimeMillis()
+        if (!forceRefresh) {
+            val cached = detailCache[moviePath]
+            if (cached != null && now - cached.timeMs < detailTtlMs && cached.data.isNotEmpty()) {
+                return cached.data
+            }
+        }
         val html = fetchHtml(moviePath)
-        if (html.isBlank()) return emptyList()
+        if (html.isBlank()) return detailCache[moviePath]?.data.orEmpty()
 
         val sources = mutableListOf<DduanSource>()
         var idx = 1
@@ -253,6 +283,9 @@ class DduanApi(private val store: ConfigStore) {
                     DduanEpisode(if (urls.size == 1) "正片" else "第${i + 1}集", u)
                 }))
             }
+        }
+        if (sources.isNotEmpty()) {
+            detailCache[moviePath] = CacheEntry(sources, now)
         }
         return sources
     }
