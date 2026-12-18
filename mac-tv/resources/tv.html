@@ -798,7 +798,12 @@ function handleMouse(m){
     cur.style.display='none';
     const el=document.elementFromPoint(cx,cy);
     cur.style.display='block';
-    if(el) el.click();
+    if(el && el.id==='ytFrame' && el.contentWindow){
+      const r=el.getBoundingClientRect();
+      el.contentWindow.postMessage({__kuwanYt:true, action:'click', x:cx-r.left, y:cy-r.top}, '*');
+    } else if(el){
+      el.click();
+    }
   } else if(m.b===3){
     handleCmd('back');
   }

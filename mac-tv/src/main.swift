@@ -87,7 +87,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
         let ytBridgeJS = """
         (function(){
           if (window === window.top) return;
-          if (!/youtube(-nocookie)?\\.com$/i.test(location.hostname)) return;
+          if (location.hostname.indexOf('youtube') === -1) return;
           window.addEventListener('message', function(e){
             var d = e.data;
             if (!d || d.__kuwanYt !== true) return;
@@ -102,12 +102,24 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
               }
             } else if (d.action === 'seek' && v && isFinite(v.currentTime)) {
               v.currentTime = Math.max(0, v.currentTime + (d.delta || 0));
+            } else if (d.action === 'click') {
+              var t = document.elementFromPoint(d.x || 0, d.y || 0);
+              var isCtrl = t && (t.closest('button, a, .ytp-chrome-bottom, .ytp-ad-skip-button, .ytp-skip-ad-button, .ytp-panel-menu, .ytp-progress-bar'));
+              if (isCtrl) {
+                isCtrl.click();
+                if (t !== isCtrl) t.click();
+              } else if (v) {
+                if (v.paused) v.play().catch(function(){});
+                else v.pause();
+              } else if (t) {
+                t.click();
+              }
             }
           });
         })();
         """
         config.userContentController.addUserScript(
-            WKUserScript(source: ytBridgeJS, injectionTime: .atDocumentEnd, forMainFrameOnly: false)
+            WKUserScript(source: ytBridgeJS, injectionTime: .atDocumentStart, forMainFrameOnly: false)
         )
         config.mediaTypesRequiringUserActionForPlayback = []
         config.allowsAirPlayForMediaPlayback = true
