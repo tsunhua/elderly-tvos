@@ -65,9 +65,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(135deg
 .search-input{width:250px;height:40px;border-radius:999px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;padding:0 16px;font-size:15px;outline:none;user-select:text;-webkit-user-select:text}
 .search-input:focus{border-color:var(--ring);background:rgba(255,255,255,.13)}
 
-.catbar{flex:none;display:flex;gap:8px;overflow-x:auto;padding:12px 24px;border-bottom:1px solid rgba(255,255,255,.06)}
-.catbar::-webkit-scrollbar{display:none}
-.chip{all:unset;cursor:pointer;flex:none;padding:8px 16px;border-radius:999px;font-size:15px;font-weight:700;background:#1d284a;color:#d7e2ff;border:1.5px solid rgba(255,255,255,.1)}
+.catbar{flex:none;display:flex;flex-wrap:wrap;gap:8px;padding:12px 24px;border-bottom:1px solid rgba(255,255,255,.06)}
+.chip{all:unset;cursor:pointer;flex:none;padding:7px 14px;border-radius:999px;font-size:14px;font-weight:700;background:#1d284a;color:#d7e2ff;border:1.5px solid rgba(255,255,255,.1)}
 .chip:hover,.chip:focus{border-color:var(--ring)}
 .chip.on{background:linear-gradient(90deg,#ec4899,#8b5cf6);color:#fff;border-color:rgba(255,255,255,.35)}
 
