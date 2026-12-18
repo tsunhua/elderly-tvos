@@ -616,13 +616,20 @@ async function playBiliVideo(bvid, cid, title){
 /* ---------- YouTube ---------- */
 const YT_CATS = [
   ['台灣新聞直播 LIVE', '📺 台灣 24H 直播'],
-  ['華語流行 音樂 MV 4K', '🎵 音樂 MV'],
-  ['lofi hip hop radio beats', '🎧 Lofi 背景音樂'],
+  ['華語流行 音樂 MV 4K', '🎵 華語音樂 MV'],
+  ['concert live performance 4K music', '🎤 現場 Live'],
+  ['lofi hip hop radio beats', '🎧 Lofi 專注音樂'],
   ['科技 数码 评测 4K', '💻 科技數碼'],
+  ['AI 人工智能 科技 教學', '🤖 AI 科技'],
   ['電影解說 高分 影評', '🎬 電影影評'],
-  ['台灣 美食 探店 Vlog', '🍜 美食 Vlog'],
+  ['動漫 新番 MAD 4K', '⚡ 動漫二次元'],
   ['遊戲 實況 精華 4K', '🎮 遊戲電競'],
-  ['4K 紀錄片 自然 宇宙', '🌍 4K 紀錄片']
+  ['台灣 美食 探店 Vlog', '🍜 美食探店'],
+  ['旅行 Vlog 4K 日本 歐洲', '✈️ 環球旅行'],
+  ['脫口秀 喜劇 綜藝 搞笑', '😂 脫口秀綜藝'],
+  ['NBA 足球 體育 精華 4K', '🏀 體育精華'],
+  ['汽車 試駕 評測 4K', '🚗 汽車評測'],
+  ['4K 紀錄片 自然 歷史 宇宙', '🌍 4K 紀錄片']
 ];
 let ytCurCat = '';
 function initYtView(){

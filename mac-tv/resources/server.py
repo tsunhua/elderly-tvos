@@ -631,9 +631,23 @@ def bili_get(url):
     return json.loads(BILI_OP.open(urllib.request.Request(url, headers=BILI_H), timeout=8).read().decode("utf-8", "ignore"))
 
 
+def diversify_by_author(items, max_per_author=2, limit=24):
+    counts = {}
+    primary, overflow = [], []
+    for it in items:
+        a = (it.get("author") or "").strip().lower()
+        c = counts.get(a, 0)
+        if not a or c < max_per_author:
+            counts[a] = c + 1
+            primary.append(it)
+        else:
+            overflow.append(it)
+    return (primary + overflow)[:limit]
+
+
 def bili_search(q, page=1):
     if q in ("__popular__", "热门 精选 高能 必看"):
-        d = bili_get(f"https://api.bilibili.com/x/web-interface/popular?pn={page}&ps=24")
+        d = bili_get(f"https://api.bilibili.com/x/web-interface/popular?pn={page}&ps=30")
         raw = (d.get("data") or {}).get("list") or []
     else:
         d = bili_get(f"https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword={urllib.parse.quote(q)}&page={page}")
@@ -656,9 +670,7 @@ def bili_search(q, page=1):
             dur = f"{h}:{m:02d}:{s:02d}" if h else f"{m}:{s:02d}"
         author = (it.get("owner") or {}).get("name") or it.get("author") or ""
         out.append({"bvid": bv, "cid": it.get("cid") or 0, "title": t, "pic": pic, "dur": str(dur), "author": author})
-        if len(out) >= 24:
-            break
-    return out
+    return diversify_by_author(out, max_per_author=2, limit=24)
 
 
 def bili_play_url(bvid, cid=0):
@@ -756,7 +768,7 @@ def yt_search(q):
         data = json.loads(m.group(1))
         out, seen = [], set()
         yt_walk_videos(data, out, seen)
-        out = out[:30]
+        out = diversify_by_author(out, max_per_author=1, limit=28)
         if out:
             YT_CACHE[q] = (now, out)
         return out

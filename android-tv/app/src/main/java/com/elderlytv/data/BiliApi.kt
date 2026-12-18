@@ -108,9 +108,21 @@ class BiliApi {
             val author = it.optJSONObject("owner")?.optString("name")?.takeIf { n -> n.isNotBlank() }
                 ?: it.optString("author")
             out.add(BiliVideo(bvid, it.optLong("cid", 0L), title, pic, dur, author))
-            if (out.size >= 24) break
         }
-        return out
+        val counts = mutableMapOf<String, Int>()
+        val primary = mutableListOf<BiliVideo>()
+        val overflow = mutableListOf<BiliVideo>()
+        for (v in out) {
+            val key = v.author.trim().lowercase()
+            val c = counts[key] ?: 0
+            if (key.isEmpty() || c < 2) {
+                counts[key] = c + 1
+                primary.add(v)
+            } else {
+                overflow.add(v)
+            }
+        }
+        return (primary + overflow).take(24)
     }
 
     fun extractBvid(input: String): String? {
