@@ -32,6 +32,73 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
         private val BRACKET_REGEX = Regex("""\s*[\(\[「].*?[\)\]」]""")
         private val NORM_REGEX = Regex("""[\s\-_]|高清|超清|标清|標清|HD|频道|頻道""", RegexOption.IGNORE_CASE)
         private val CJK_REGEX = Regex("""[\u4e00-\u9fff]""")
+
+        private val NAME_MAP = listOf(
+            "guangzhou tv" to "廣州綜合",
+            "harbin movie" to "哈爾濱影視",
+            "brtv kaku" to "北京卡酷少兒",
+            "fujian children" to "福建少兒",
+            "tvbs-asia" to "TVBS 亞洲台",
+            "tvbs news" to "TVBS 新聞台",
+            "bbc world" to "BBC 國際新聞",
+            "bbc news" to "BBC 新聞",
+            "cnn" to "CNN 新聞",
+            "al jazeera" to "半島電視台",
+            "bloomberg" to "彭博財經",
+            "nhk world" to "NHK 國際台",
+            "france 24" to "法蘭西24新聞",
+            "dw english" to "德國之聲",
+            "dw news" to "德國之聲新聞",
+            "channel newsasia" to "亞洲新聞台 CNA",
+            "cna" to "亞洲新聞台 CNA",
+            "abc news" to "美國 ABC 新聞",
+            "cbs news" to "美國 CBS 新聞",
+            "nbc news" to "美國 NBC 新聞",
+            "fox news" to "美國福斯新聞",
+            "sky news" to "天空新聞",
+            "euronews" to "歐洲新聞台",
+            "rt news" to "RT 國際新聞",
+            "cgtn" to "CGTN 國際台",
+            "arirang" to "韓國阿里郎",
+            "kbs world" to "韓國 KBS 國際",
+            "kbs 1" to "韓國 KBS 1台",
+            "kbs 2" to "韓國 KBS 2台",
+            "kbs news" to "韓國 KBS 新聞",
+            "ytn" to "韓國 YTN 新聞",
+            "mbc" to "韓國 MBC",
+            "sbs" to "韓國 SBS",
+            "ebs" to "韓國 EBS",
+            "pts taiwan" to "台灣公視",
+            "pts 1" to "台灣公視",
+            "pts 2" to "台灣公視2台",
+            "pts 3" to "台灣公視3台",
+            "ftv news" to "台灣民視新聞",
+            "formosa" to "台灣民視",
+            "ctv news" to "台灣中視新聞",
+            "cts news" to "台灣華視新聞",
+            "ttv news" to "台灣台視新聞",
+            "setn" to "台灣三立新聞",
+            "ebc news" to "台灣東森新聞",
+            "daai" to "台灣大愛電視",
+            "good tv" to "台灣好消息電視",
+            "momo" to "台灣 MOMO 親子",
+            "red bull" to "紅牛極限運動",
+            "nasa tv" to "NASA 太空直播",
+            "nat geo" to "國家地理頻道",
+            "discovery" to "探索頻道 Discovery",
+            "animal planet" to "動物星球"
+        )
+    }
+
+    private fun localizeName(raw: String): String {
+        val clean = BRACKET_REGEX.replace(raw, "").trim()
+        if (clean.isEmpty()) return ""
+        if (CJK_REGEX.containsMatchIn(clean)) return clean
+        val low = clean.lowercase()
+        for ((k, zh) in NAME_MAP) {
+            if (low.contains(k)) return zh
+        }
+        return clean
     }
 
     private val configFile = File(context.filesDir, "config.json")
@@ -462,9 +529,9 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                             if (SHOP_REGEX.containsMatchIn(ch.name) || SHOP_REGEX.containsMatchIn(ch.group)) continue
                             if (BLOCK_REGEX.containsMatchIn(ch.name) || BLOCK_REGEX.containsMatchIn(ch.group) || BLOCK_REGEX.containsMatchIn(ch.url)) continue
 
-                            val cleanName = BRACKET_REGEX.replace(ch.name, "").trim()
+                            val cleanName = localizeName(ch.name)
                             if (cleanName.isEmpty()) continue
-                            val grp = classifyGroup(src.id, ch.group, cleanName)
+                            val grp = classifyGroup(src.id, ch.group, "${ch.name} $cleanName")
                             // For huge aggregate sources (suxuang/guovin), focus on Taiwan/HK/Guangdong/Satellite/Movie/Sports
                             if ((src.id == "suxuang-tw" || src.id == "guovin-cn") && grp == "綜合頻道") continue
                             val key = "$grp:${NORM_REGEX.replace(cleanName, "").uppercase().ifEmpty { cleanName }}"
