@@ -278,6 +278,12 @@ class H(BaseHTTPRequestHandler):
             return self.reply(200, json.dumps({"muted": is_muted()}).encode(), "application/json", {"Cache-Control": "no-store"})
         if p == "/c/bar_toggle":
             new = "closed" if bar_state() == "open" else "open"; open(BARFILE, "w").write(new); sh("sh /home/tv/layout.sh"); return self.reply(204)
+        if p == "/c/push":
+            target = urllib.parse.parse_qs(u.query).get("u", [""])[0]
+            if not target.startswith("/"): return self.reply(400, b"bad")
+            if kodi_up(): subprocess.Popen(KODI_QUIT, shell=True)
+            PENDING["nav"] = "http://localhost:8080" + target
+            return self.reply(204)
         if p == "/c/play":
             q = urllib.parse.parse_qs(u.query)
             kind = q.get("t", [""])[0]; fn = os.path.basename(q.get("f", [""])[0])

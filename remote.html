@@ -8,58 +8,59 @@
   --bg:#0c0e14;
   --card:#151a26;
   --key:#1c2333;
-  --key2:#232c40;
   --ring:#f6d379;
   --nav:linear-gradient(135deg,#2563eb,#1d4ed8);
   --play:linear-gradient(135deg,#16934a,#11753b);
+  --pink:linear-gradient(135deg,#ec5d8b,#c73566);
   --muted:#9eabca;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;touch-action:manipulation}
 html,body{margin:0;min-height:100%;background:var(--bg);color:#f7f8fa;font-family:-apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif;touch-action:pan-y;overscroll-behavior:none}
 body{
-  max-width:460px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px max(26px,env(safe-area-inset-bottom));
+  max-width:480px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 14px max(26px,env(safe-area-inset-bottom));
   background:radial-gradient(500px 320px at 20% 0%,rgba(59,108,214,.16),transparent 65%),var(--bg);
 }
-.top{display:flex;align-items:center;gap:10px;padding:4px 2px 12px}
+.top{display:flex;align-items:center;gap:10px;padding:4px 2px 10px}
 .dot{width:10px;height:10px;border-radius:50%;background:#38d399;box-shadow:0 0 8px #38d399}.dot.off{background:#f87171;box-shadow:0 0 8px #f87171}
-.top b{font-size:21px;font-weight:800;letter-spacing:.03em}.now{margin-left:auto;font-size:15px;font-weight:700;color:#cbd5f0;background:rgba(255,255,255,.07);padding:5px 12px;border-radius:999px}
+.top b{font-size:20px;font-weight:800;letter-spacing:.03em}.now{margin-left:auto;font-size:14px;font-weight:700;color:#cbd5f0;background:rgba(255,255,255,.07);padding:5px 11px;border-radius:999px}
 
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--card);border:1px solid rgba(255,255,255,.08);padding:5px;border-radius:16px;margin-bottom:14px}
-.tabs button{all:unset;box-sizing:border-box;text-align:center;padding:12px 0;border-radius:12px;font-size:18px;font-weight:800;color:var(--muted);cursor:pointer}
+.tabs{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:6px;background:var(--card);border:1px solid rgba(255,255,255,.08);padding:5px;border-radius:16px;margin-bottom:14px}
+.tabs button{all:unset;box-sizing:border-box;text-align:center;padding:11px 0;border-radius:12px;font-size:16px;font-weight:800;color:var(--muted);cursor:pointer}
 .tabs button.on{background:var(--nav);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.35)}
 
-.sec{font-size:14px;font-weight:700;color:var(--muted);letter-spacing:.06em;margin:14px 4px 8px}
+.pane{display:none}.pane.on{display:block}
+.sec{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.06em;margin:14px 4px 8px}
 
 /* Apps grid */
 .apps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .app{
-  all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;
-  padding:10px 4px;border-radius:16px;background:var(--card);border:1px solid rgba(255,255,255,.08);
-  font-size:13px;font-weight:700;color:#e6ecfb;text-align:center;
+  all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;
+  padding:9px 4px;border-radius:15px;background:var(--card);border:1px solid rgba(255,255,255,.08);
+  font-size:12px;font-weight:700;color:#e6ecfb;text-align:center;
 }
 .app i{
-  width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;
-  font-style:normal;font-size:18px;font-weight:800;color:#fff;background:var(--c);
+  width:38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;
+  font-style:normal;font-size:17px;font-weight:800;color:#fff;background:var(--c);
   box-shadow:0 4px 10px rgba(0,0,0,.35);
 }
 .app:active{transform:scale(.94);border-color:var(--ring)}
 
 /* D-Pad */
 .dpad{
-  width:236px;height:236px;margin:14px auto;border-radius:50%;position:relative;
+  width:228px;height:228px;margin:14px auto;border-radius:50%;position:relative;
   background:radial-gradient(circle at 50% 35%,#222b3f,#141926);
   border:1px solid rgba(255,255,255,.1);
   box-shadow:0 12px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);
 }
 .dpad button{all:unset;cursor:pointer;position:absolute;display:flex;align-items:center;justify-content:center;color:#e2e8f0}
-.dpad button svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.dpad .u{top:8px;left:50%;transform:translateX(-50%);width:86px;height:66px}
-.dpad .d{bottom:8px;left:50%;transform:translateX(-50%);width:86px;height:66px}
-.dpad .l{left:8px;top:50%;transform:translateY(-50%);width:66px;height:86px}
-.dpad .r{right:8px;top:50%;transform:translateY(-50%);width:66px;height:86px}
+.dpad button svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.dpad .u{top:8px;left:50%;transform:translateX(-50%);width:84px;height:62px}
+.dpad .d{bottom:8px;left:50%;transform:translateX(-50%);width:84px;height:62px}
+.dpad .l{left:8px;top:50%;transform:translateY(-50%);width:62px;height:84px}
+.dpad .r{right:8px;top:50%;transform:translateY(-50%);width:62px;height:84px}
 .dpad .ok{
-  left:50%;top:50%;transform:translate(-50%,-50%);width:88px;height:88px;border-radius:50%;
-  background:var(--nav);color:#fff;font-size:22px;font-weight:800;
+  left:50%;top:50%;transform:translate(-50%,-50%);width:86px;height:86px;border-radius:50%;
+  background:var(--nav);color:#fff;font-size:21px;font-weight:800;
   border:2px solid rgba(147,197,253,.35);box-shadow:0 6px 16px rgba(0,0,0,.45);
 }
 .dpad button:active{filter:brightness(1.25)}
@@ -67,11 +68,11 @@ body{
 /* Keys */
 button.k{
   all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
-  min-height:66px;border-radius:16px;background:var(--key);color:#f7f8fa;
-  border:1px solid rgba(255,255,255,.09);font-size:17px;font-weight:700;
+  min-height:64px;border-radius:15px;background:var(--key);color:#f7f8fa;
+  border:1px solid rgba(255,255,255,.09);font-size:16px;font-weight:700;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 4px 10px rgba(0,0,0,.3);
 }
-button.k svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+button.k svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
 button.k svg .f{fill:currentColor;stroke:none}
 button.k:active{transform:scale(.96);border-color:var(--ring)}
 button.k.nav{background:var(--nav);border-color:rgba(147,197,253,.3)}
@@ -79,35 +80,66 @@ button.k.play{background:var(--play);border-color:rgba(134,239,172,.3)}
 button.k.vol svg{color:#f5b951}
 button.k.vol.muted{background:linear-gradient(135deg,#c93242,#991b29);border-color:rgba(254,202,202,.45)}
 button.k.vol.muted svg{color:#fff}
-button.k.wide{grid-column:span 2;flex-direction:row;gap:10px;font-size:19px}
+button.k.wide{grid-column:span 2;flex-direction:row;gap:10px;font-size:18px}
 
 .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .ctx{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 
-/* Type box */
-.typebar{display:flex;gap:8px;margin-top:14px}
+.typebar{display:flex;gap:8px;margin-top:12px}
 .typebar input{
-  flex:1;font-size:17px;padding:12px 14px;border-radius:14px;
-  border:1px solid rgba(255,255,255,.14);background:var(--card);color:#fff;outline:none;
+  flex:1;font-size:16px;padding:11px 14px;border-radius:14px;
+  border:1px solid rgba(255,255,255,.14);background:var(--card);color:#fff;outline:none;user-select:text;
 }
 .typebar button{
-  all:unset;cursor:pointer;padding:0 18px;border-radius:14px;
-  background:var(--nav);color:#fff;font-size:17px;font-weight:800;
+  all:unset;cursor:pointer;padding:0 16px;border-radius:14px;
+  background:var(--nav);color:#fff;font-size:16px;font-weight:800;flex:none;
 }
 
+/* Browse / Push-to-TV pane */
+.subtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px}
+.subtabs button{
+  all:unset;box-sizing:border-box;cursor:pointer;text-align:center;
+  padding:10px 4px;border-radius:12px;font-size:15px;font-weight:800;
+  background:var(--card);color:var(--muted);border:1px solid rgba(255,255,255,.08);
+}
+.subtabs button.on{background:var(--pink);color:#fff;border-color:rgba(255,255,255,.25)}
+.pills{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.pills::-webkit-scrollbar{display:none}
+.pills button{
+  all:unset;cursor:pointer;flex:none;padding:7px 13px;border-radius:999px;
+  font-size:14px;font-weight:700;background:var(--card);color:#cbd5f0;border:1px solid rgba(255,255,255,.09);
+}
+.pills button.on{background:#f7f8fa;color:#0c0e14;font-weight:800}
+.blist{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.bitem{
+  all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;
+  padding:10px 12px;border-radius:14px;background:var(--card);border:1px solid rgba(255,255,255,.08);
+}
+.bitem:active{transform:scale(.98);border-color:var(--ring)}
+.bitem img{width:88px;height:52px;object-fit:cover;border-radius:8px;flex:none;background:#0a0d14}
+.bitem img.p{width:46px;height:66px}
+.bitem .bi{flex:1;min-width:0}
+.bitem .bt{font-size:16px;font-weight:800;color:#fff;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.3}
+.bitem .bs{font-size:13px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bitem .push{font-size:13px;font-weight:800;color:#93c5fd;background:rgba(37,99,235,.22);padding:6px 10px;border-radius:999px;flex:none}
+#bstatus{text-align:center;color:var(--muted);padding:26px 0;font-size:15px}
+
 /* Touchpad */
-.tp-only{display:none}
-body.tp .rc-only{display:none}
-body.tp .tp-only{display:block}
 #pad{
-  height:310px;border-radius:24px;touch-action:none;
+  height:310px;border-radius:22px;touch-action:none;
   background:linear-gradient(160deg,#181f30,#111622);
   border:1.5px solid rgba(255,255,255,.12);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
-  color:var(--muted);font-size:17px;font-weight:700;text-align:center;padding:16px;
+  color:var(--muted);font-size:16px;font-weight:700;text-align:center;padding:16px;
 }
 #pad.act{border-color:var(--ring);background:#1d263b}
+#toast{
+  position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;
+  background:rgba(15,20,34,.95);color:#fff;border:1.5px solid var(--ring);
+  padding:10px 18px;border-radius:999px;font-size:15px;font-weight:800;display:none;white-space:nowrap;
+}
+#toast.on{display:block}
 </style>
 
 <svg width="0" height="0" style="position:absolute"><defs>
@@ -130,9 +162,14 @@ body.tp .tp-only{display:block}
 </defs></svg>
 
 <div class="top"><span id="dot" class="dot"></span><b>电视遥控器</b><span id="now" class="now">主页</span></div>
-<div class="tabs"><button id="tRc" class="on" onclick="mode(0)">遥控器</button><button id="tTp" onclick="mode(1)">触摸板</button></div>
+<div class="tabs">
+  <button id="t0" class="on" onclick="mode(0)">遥控器</button>
+  <button id="t1" onclick="mode(1)">影视 / 直播</button>
+  <button id="t2" onclick="mode(2)">触摸板</button>
+</div>
 
-<div class="rc-only">
+<!-- Pane 0: Remote Control -->
+<div class="pane on" id="p0">
   <div class="sec">快捷打开</div>
   <div class="apps" id="apps"></div>
 
@@ -169,7 +206,25 @@ body.tp .tp-only{display:block}
   </div>
 </div>
 
-<div class="tp-only">
+<!-- Pane 1: Browse & Push to TV -->
+<div class="pane" id="p1">
+  <div class="subtabs">
+    <button id="st-live" class="on" onclick="pickSub('live')">📺 直播</button>
+    <button id="st-bili" onclick="pickSub('bili')">⚡ B站</button>
+    <button id="st-movie" onclick="pickSub('movie')">🎬 电影</button>
+    <button id="st-opera" onclick="pickSub('opera')">🎭 潮剧</button>
+  </div>
+  <div class="typebar" style="margin-top:0;margin-bottom:8px">
+    <input id="bq" placeholder="搜索频道或视频…" oninput="onBrowseInput()">
+    <button onclick="doBrowseSearch()">搜索</button>
+  </div>
+  <div class="pills" id="bpills"></div>
+  <div id="bstatus"></div>
+  <div class="blist" id="blist"></div>
+</div>
+
+<!-- Pane 2: Touchpad -->
+<div class="pane" id="p2">
   <div id="pad">单指滑动移动鼠标<br>轻点一下 = 点击 · 双指上下滑 = 翻页</div>
   <div class="row2">
     <button class="k nav" onclick="mc('b=1')">点一下</button>
@@ -186,10 +241,16 @@ body.tp .tp-only{display:block}
   </div>
 </div>
 
+<div id="toast"></div>
+
 <script>
 const $=s=>document.querySelector(s);
+const esc=s=>(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;');
 const c=n=>{navigator.vibrate&&navigator.vibrate(14);fetch('/c/'+n).catch(()=>{})};
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t.t);t.t=setTimeout(()=>t.classList.remove('on'),2200)}
+function pushTV(path,label){navigator.vibrate&&navigator.vibrate(18);fetch('/c/push?u='+encodeURIComponent(path)).catch(()=>{});toast('已推送到电视：'+label)}
 function sendTxt(){const i=$('#txt');if(!i.value)return;fetch('/type?t='+encodeURIComponent(i.value)).catch(()=>{});i.value=''}
+
 const APPS=[
   ['live','直播','linear-gradient(135deg,#3b82f6,#1d4ed8)','电'],
   ['bili','B站','linear-gradient(135deg,#ec5d8b,#c73566)','B'],
@@ -234,9 +295,94 @@ function toggleMute(){navigator.vibrate&&navigator.vibrate(15);fetch('/c/mute',{
 async function tick(){try{const s=await (await fetch('/data/state',{cache:'no-store'})).json();
   $('#dot').className='dot';setMute(!!s.muted);render(s.kodi?'kodi':which(s.url||''))}catch(e){$('#dot').className='dot off'}}
 
+/* Top tabs */
+let curMode=0;
+function mode(m){
+  curMode=m;
+  [0,1,2].forEach(i=>{$('#t'+i).classList.toggle('on',i===m);$('#p'+i).classList.toggle('on',i===m)});
+  try{localStorage.rmode=m}catch(e){}
+  if(m===1 && !browseLoaded) pickSub(curSub);
+}
+
+/* Browse & Push-to-TV logic */
+let curSub='live', browseLoaded=false, liveData=null, mediaCache={}, liveGrp='', biliCat='news';
+const BILI_CATS=[['news','时事'],['opera','戏曲'],['movie','电影'],['drama','电视剧'],['doc','纪录片'],['kids','少儿'],['food','美食'],['music','老歌'],['sci','科普'],['health','养生']];
+
+function pickSub(sub){
+  curSub=sub; browseLoaded=true; $('#bq').value='';
+  ['live','bili','movie','opera'].forEach(s=>$('#st-'+s).classList.toggle('on',s===sub));
+  $('#bq').placeholder = sub==='live'?'搜电视频道…':sub==='bili'?'搜 B站 视频推到电视…':sub==='movie'?'筛选电影…':'筛选潮剧…';
+  if(sub==='live') loadLive();
+  else if(sub==='bili') loadBili(biliCat,'');
+  else loadMedia(sub);
+}
+function onBrowseInput(){
+  if(curSub==='live') renderLive();
+  else if(curSub==='movie'||curSub==='opera') renderMedia(curSub);
+}
+function doBrowseSearch(){
+  const q=$('#bq').value.trim();
+  if(curSub==='bili') loadBili(biliCat,q);
+  else onBrowseInput();
+}
+
+async function loadLive(){
+  $('#bstatus').textContent='载入频道…'; $('#blist').innerHTML='';
+  if(!liveData){ liveData=await (await fetch('/data/channels.json')).json(); }
+  const groups=[...new Set(liveData.map(x=>x.group))];
+  if(!liveGrp || !groups.includes(liveGrp)) liveGrp=groups.find(g=>g.includes('广东'))||groups[0]||'';
+  $('#bpills').innerHTML=groups.map(g=>`<button class="${g===liveGrp?'on':''}" onclick="liveGrp='${esc(g)}';renderLive()">${esc(g)}</button>`).join('');
+  renderLive();
+}
+function renderLive(){
+  if(!liveData)return;
+  const q=$('#bq').value.trim().toLowerCase();
+  const list=q ? liveData.filter(c=>c.name.toLowerCase().includes(q)) : liveData.filter(c=>c.group===liveGrp);
+  list.sort((a,b)=>(/[\u4e00-\u9fff]/.test(a.name)?0:1)-(/[\u4e00-\u9fff]/.test(b.name)?0:1));
+  $('#bpills').querySelectorAll('button').forEach(b=>b.classList.toggle('on',!q && b.textContent===liveGrp));
+  $('#bstatus').textContent=list.length?'':'没有匹配的频道';
+  $('#blist').innerHTML=list.map(c=>`
+    <button class="bitem" onclick="pushTV('/live?ch=${encodeURIComponent(c.name)}','${esc(c.name)}')">
+      <div class="bi"><div class="bt">${esc(c.name)}</div><div class="bs">${esc(c.group)}</div></div>
+      <span class="push">电视播</span>
+    </button>`).join('');
+}
+
+async function loadMedia(kind){
+  $('#bpills').innerHTML=''; $('#bstatus').textContent='载入中…'; $('#blist').innerHTML='';
+  if(!mediaCache[kind]) mediaCache[kind]=await (await fetch('/api/media?t='+kind)).json();
+  renderMedia(kind);
+}
+function renderMedia(kind){
+  const q=$('#bq').value.trim().toLowerCase();
+  const list=(mediaCache[kind]||[]).filter(x=>!q || x.title.toLowerCase().includes(q) || (x.sub||'').toLowerCase().includes(q));
+  $('#bstatus').textContent=list.length?'':'没有匹配内容';
+  $('#blist').innerHTML=list.map(it=>`
+    <button class="bitem" onclick="pushTV('/${kind}?play=${encodeURIComponent(it.file)}','${esc(it.title)}')">
+      ${it.poster?`<img class="p" src="${esc(it.poster)}" loading="lazy">`:''}
+      <div class="bi"><div class="bt">${esc(it.title)}</div>${it.sub?`<div class="bs">${esc(it.sub)}</div>`:''}</div>
+      <span class="push">电视播</span>
+    </button>`).join('');
+}
+
+async function loadBili(cat,q){
+  biliCat=cat;
+  $('#bpills').innerHTML=BILI_CATS.map(([id,n])=>`<button class="${!q&&id===cat?'on':''}" onclick="$('#bq').value='';loadBili('${id}','')">${n}</button>`).join('');
+  $('#bstatus').textContent='正在加载 B站 视频…'; $('#blist').innerHTML='';
+  try{
+    const list=await (await fetch(`/api/bili/list?cat=${encodeURIComponent(cat)}&q=${encodeURIComponent(q)}&p=1`)).json();
+    $('#bstatus').textContent=list.length?'':'没有找到视频';
+    $('#blist').innerHTML=list.map(it=>`
+      <button class="bitem" onclick="pushTV('/bili?play=${encodeURIComponent(it.bvid)}&cid=${it.cid||0}&t=${encodeURIComponent(it.title)}','${esc(it.title.slice(0,16))}')">
+        <img src="${esc(it.pic)}" referrerpolicy="no-referrer" loading="lazy">
+        <div class="bi"><div class="bt">${esc(it.title)}</div><div class="bs">${esc(it.author)}${it.dur?' · '+esc(it.dur):''}</div></div>
+        <span class="push">推电视</span>
+      </button>`).join('');
+  }catch(e){ $('#bstatus').textContent='加载失败，请重试'; }
+}
+
+/* Touchpad */
 const mc=q=>{navigator.vibrate&&navigator.vibrate(12);fetch('/m?'+q).catch(()=>{})};
-function mode(t){document.body.classList.toggle('tp',!!t);$('#tRc').classList.toggle('on',!t);$('#tTp').classList.toggle('on',!!t);try{localStorage.rmode=t}catch(e){}}
-if(localStorage.rmode==='1')mode(1);
 (()=>{const P=$('#pad');let x=0,y=0,t0=0,moved=0,ax=0,ay=0,sy=0,n=0,busy=false;
   const flush=()=>{if(busy)return;const dx=Math.round(ax),dy=Math.round(ay);if(!dx&&!dy)return;ax-=dx;ay-=dy;busy=true;
     fetch(`/m?dx=${dx}&dy=${dy}`).catch(()=>{}).finally(()=>{busy=false;if(Math.abs(ax)>=1||Math.abs(ay)>=1)flush()})};
@@ -247,5 +393,8 @@ if(localStorage.rmode==='1')mode(1);
   P.addEventListener('touchend',e=>{e.preventDefault();if(e.touches.length)return;P.classList.remove('act');
     if(n===1&&moved<10&&Date.now()-t0<350)mc('b=1')},{passive:false});
 })();
+
+const savedM=Number(localStorage.rmode||0);
+if(savedM===1||savedM===2)mode(savedM);
 render('home');setInterval(tick,1500);tick();
 </script></html>

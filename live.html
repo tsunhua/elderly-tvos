@@ -135,6 +135,14 @@ setInterval(()=>{
  if(stall>=4){stall=0;recover('stall')}
 },2000);
 Promise.all([fetch('/data/channels.json').then(r=>r.json()),fetch('/data/epg.json').then(r=>r.json()).catch(()=>({}))]).then(([c,e])=>{
- chans=c;epg=e;groups=[...new Set(c.map(x=>x.group))];const gdi=groups.findIndex(g=>g.includes('广东'));if(gdi>=0)gi=gdi;render();play()}).catch(()=>{$('#msg').textContent='频道列表尚未准备好，请稍后再试（首次更新约需几分钟）'});
+ chans=c;epg=e;groups=[...new Set(c.map(x=>x.group))];
+ const wantCh=new URLSearchParams(location.search).get('ch');
+ if(wantCh){
+  const found=c.find(x=>x.name===wantCh);
+  if(found){gi=groups.indexOf(found.group);const list=cur();const fi=list.findIndex(x=>x.name===wantCh);if(fi>=0)idx=fi}
+ }else{
+  const gdi=groups.findIndex(g=>g.includes('广东'));if(gdi>=0)gi=gdi;
+ }
+ render();play()}).catch(()=>{$('#msg').textContent='频道列表尚未准备好，请稍后再试（首次更新约需几分钟）'});
 setInterval(()=>{renderEpg();renderList()},60000);
 </script></html>

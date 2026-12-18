@@ -305,6 +305,8 @@ fetch('/api/media?t=' + KIND).then(r=>r.json()).then(list => {
       </span>
     </button>`).join('');
   if(grid.firstElementChild) grid.firstElementChild.focus();
+  const want = new URLSearchParams(location.search).get('play');
+  if(want){ const wi = list.findIndex(x => x.file === want); if(wi >= 0) openItem(wi); }
 });
 </script>
 </html>

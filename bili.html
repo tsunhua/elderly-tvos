@@ -337,5 +337,14 @@ addEventListener('keydown', e => {
 });
 
 load(false);
+(() => {
+  const sp = new URLSearchParams(location.search);
+  const bv = sp.get('play');
+  if(bv){
+    const it = {bvid: bv, cid: Number(sp.get('cid')||0), title: sp.get('t')||bv};
+    ITEMS.unshift(it);
+    openItem(0);
+  }
+})();
 </script>
 </html>
