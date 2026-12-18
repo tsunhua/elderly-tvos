@@ -656,6 +656,27 @@ async function fetchYtList(q){
     });
   }catch{ $('#ytStatus').textContent='載入失敗'; }
 }
+let ytPlaying = false, ytTime = 0;
+function isYtActive(){ const f=$('#ytFrame'); return CUR_VIEW==='player' && f && f.style.display!=='none'; }
+function ytCmd(func, args=[]){
+  const f=$('#ytFrame');
+  if(f && f.contentWindow){
+    f.contentWindow.postMessage(JSON.stringify({event:'command', func, args}), '*');
+  }
+}
+window.addEventListener('message', e=>{
+  if(!e.data || typeof e.data !== 'string') return;
+  try{
+    const d = JSON.parse(e.data);
+    if(d.event==='infoDelivery' && d.info){
+      if(typeof d.info.playerState === 'number'){
+        if(d.info.playerState === 1 || d.info.playerState === 3) ytPlaying = true;
+        else if(d.info.playerState === 2 || d.info.playerState === 0) ytPlaying = false;
+      }
+      if(typeof d.info.currentTime === 'number') ytTime = d.info.currentTime;
+    }
+  }catch{}
+});
 function openYtPlayer(vid, title){
   openView('player');
   $('#playerTitle').textContent = title || 'YouTube';
@@ -663,9 +684,14 @@ function openYtPlayer(vid, title){
   $('#mainVideo').style.display='none';
   $('#playerMsg').classList.remove('on');
   $('.p-bot').style.display='none';
+  ytPlaying = true; ytTime = 0;
   const f=$('#ytFrame');
   f.style.display='block';
-  f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}?autoplay=1&rel=0&playsinline=1`;
+  f.onload = ()=>{
+    try{ f.contentWindow.postMessage(JSON.stringify({event:'listening', id:1}), '*'); }catch{}
+  };
+  f.src = `https://www.youtube.com/embed/${encodeURIComponent(vid)}?autoplay=1&rel=0&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+  armPlayerHud();
 }
 
 function openAccountLogin(site){
@@ -710,6 +736,12 @@ function stopMainPlayer(){
 }
 function closePlayer(){ stopMainPlayer(); openView(PREV_VIEW || 'home'); }
 function toggleMainPlay(){
+  if(isYtActive()){
+    if(ytPlaying){ ytCmd('pauseVideo'); ytPlaying=false; }
+    else { ytCmd('playVideo'); ytPlaying=true; }
+    armPlayerHud();
+    return;
+  }
   const v=$('#mainVideo');
   if(v.paused) v.play().catch(()=>{}); else v.pause();
   $('#pToggle').textContent = v.paused ? '播放' : '暫停';
@@ -745,9 +777,8 @@ document.addEventListener('keydown', e=>{
     else if(e.key==='ArrowDown'){ e.preventDefault(); stepLive(1); }
     else if(e.key==='Enter'){ e.preventDefault(); toggleLiveFull(); }
   } else if(CUR_VIEW==='player'){
-    const v=$('#mainVideo');
-    if(e.key==='ArrowLeft'){ v.currentTime=Math.max(0,v.currentTime-15); armPlayerHud(); }
-    else if(e.key==='ArrowRight'){ v.currentTime=v.currentTime+15; armPlayerHud(); }
+    if(e.key==='ArrowLeft'){ e.preventDefault(); handleCmd('left'); }
+    else if(e.key==='ArrowRight'){ e.preventDefault(); handleCmd('right'); }
   }
 });
 
@@ -847,8 +878,16 @@ function handleCmd(cmd){
     else if(CUR_VIEW==='live'){ const v=$('#liveVideo'); v.paused?v.play():v.pause(); }
   } else if(cmd==='ch_prev' || (cmd==='up' && CUR_VIEW==='live')) stepLive(-1);
   else if(cmd==='ch_next' || (cmd==='down' && CUR_VIEW==='live')) stepLive(1);
-  else if(cmd==='left' && CUR_VIEW==='player'){ $('#mainVideo').currentTime=Math.max(0,$('#mainVideo').currentTime-15); armPlayerHud(); }
-  else if(cmd==='right' && CUR_VIEW==='player'){ $('#mainVideo').currentTime+=15; armPlayerHud(); }
+  else if(cmd==='left' && CUR_VIEW==='player'){
+    if(isYtActive()){ ytTime=Math.max(0, ytTime-15); ytCmd('seekTo',[ytTime,true]); }
+    else $('#mainVideo').currentTime=Math.max(0,$('#mainVideo').currentTime-15);
+    armPlayerHud();
+  }
+  else if(cmd==='right' && CUR_VIEW==='player'){
+    if(isYtActive()){ ytTime=ytTime+15; ytCmd('seekTo',[ytTime,true]); }
+    else $('#mainVideo').currentTime+=15;
+    armPlayerHud();
+  }
   else if(cmd==='enter'){
     if(CUR_VIEW==='live') toggleLiveFull();
     else if(CUR_VIEW==='player') toggleMainPlay();
