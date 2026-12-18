@@ -145,10 +145,10 @@ const CTX={
  kodi:{t:'影片',b:[B('play','暂停 / 继续','space','play','big wide'),B('rew','往左','left','seek'),B('fwd','往右','right','seek'),B('up','往上','up','aux'),B('down','往下','down','aux'),B('ok','确定','enter','view','wide')]},
  web:{t:'网页',b:[B('up','往上翻','pgup','aux','wide'),B('down','往下翻','pgdn','aux','wide')]}
 };
-const NAMES={bili:'哔哩哔哩',iqiyi:'爱奇艺',qq:'腾讯视频',youku:'优酷',mgtv:'芒果TV'};
+const NAMES={bili:'哔哩哔哩',ddys:'低端影视',iqiyi:'爱奇艺',qq:'腾讯视频',youku:'优酷',mgtv:'芒果TV'};
 function which(u){try{const x=new URL(u),h=x.hostname;
  if(h==='localhost'){if(x.pathname.startsWith('/live'))return'live';if(x.pathname.startsWith('/bili'))return'bili';if(x.pathname.startsWith('/movie'))return'movie';if(x.pathname.startsWith('/opera'))return'opera';return'home'}
- if(h.endsWith('bilibili.com'))return'bili';if(h.endsWith('iqiyi.com'))return'iqiyi';if(h.endsWith('qq.com'))return'qq';
+ if(h.endsWith('bilibili.com'))return'bili';if(h.includes('ddys.'))return'ddys';if(h.endsWith('iqiyi.com'))return'iqiyi';if(h.endsWith('qq.com'))return'qq';
  if(h.endsWith('youku.com'))return'youku';if(h.endsWith('mgtv.com'))return'mgtv';return'web'}catch(e){return'home'}}
 const ico=n=>`<svg><use href="#i-${n}"/></svg>`;
 let last='';
@@ -160,5 +160,6 @@ function render(k){if(k===last)return;last=k;document.body.classList.toggle('hom
 async function tick(){try{const s=await (await fetch('/data/state',{cache:'no-store'})).json();
  document.body.classList.toggle('closed',s.bar==='closed');setMute(!!s.muted);render(s.kodi?'kodi':which(s.url||''));qr(s.ip)}catch(e){}}
 let qip='';function qr(ip){if(!ip||ip===qip)return;qip=ip;const q=qrcode(0,'M');q.addData('http://'+ip+':8080/remote');q.make();document.getElementById('qr').innerHTML='<img src="'+q.createDataURL(8,0)+'"><span>手机扫一扫<small>变成遥控器</small></span>'}
+addEventListener('contextmenu',e=>{e.preventDefault();c('back')},true);
 render('home');setInterval(tick,1000);tick();
 </script></html>

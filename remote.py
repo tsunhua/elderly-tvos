@@ -24,6 +24,7 @@ def sh(c):
 NAVS = {"home": "http://localhost:8080/", "live": "http://localhost:8080/live",
         "bili": "http://localhost:8080/bili", "saver": "http://localhost:8080/saver",
         "movie": "http://localhost:8080/movie", "opera": "http://localhost:8080/opera",
+        "wifi": "http://localhost:8080/wifi", "ddys": "https://ddys.app/",
         "iqiyi": "https://www.iqiyi.com/", "qq": "https://v.qq.com/", "youku": "https://www.youku.com/",
         "mgtv": "https://www.mgtv.com/"}
 STATE = {"url": ""}; PENDING = {}
@@ -37,7 +38,7 @@ def lan_ip():
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.connect(("223.5.5.5", 53)); ip = s.getsockname()[0]; s.close(); return ip
     except OSError: return ""
 CMDS = {
- "vol_up": "pactl set-sink-volume @DEFAULT_SINK@ +5%",
+ "vol_up": "sh -c 'v=$(pactl get-sink-volume @DEFAULT_SINK@ | grep -oE \"[0-9]+%\" | head -1 | tr -d %); [ \"${v:-0}\" -lt 100 ] && pactl set-sink-volume @DEFAULT_SINK@ +5%'",
  "vol_down": "pactl set-sink-volume @DEFAULT_SINK@ -5%",
  "mute": "pactl set-sink-mute @DEFAULT_SINK@ toggle",
  "kodi": "pgrep -x kodi.bin >/dev/null || LD_LIBRARY_PATH=/home/tv/.kodi/lib kodi --standalone",
