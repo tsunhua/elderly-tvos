@@ -84,6 +84,31 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
         config.websiteDataStore = .default()
         config.userContentController.add(self, name: "kuwanLogin")
         config.userContentController.add(self, name: "kuwanApp")
+        let ytBridgeJS = """
+        (function(){
+          if (window === window.top) return;
+          if (!/youtube(-nocookie)?\\.com$/i.test(location.hostname)) return;
+          window.addEventListener('message', function(e){
+            var d = e.data;
+            if (!d || d.__kuwanYt !== true) return;
+            var v = document.querySelector('video');
+            if (d.action === 'toggle') {
+              if (v) {
+                if (v.paused) v.play().catch(function(){});
+                else v.pause();
+              } else {
+                var btn = document.querySelector('.ytp-play-button');
+                if (btn) btn.click();
+              }
+            } else if (d.action === 'seek' && v && isFinite(v.currentTime)) {
+              v.currentTime = Math.max(0, v.currentTime + (d.delta || 0));
+            }
+          });
+        })();
+        """
+        config.userContentController.addUserScript(
+            WKUserScript(source: ytBridgeJS, injectionTime: .atDocumentEnd, forMainFrameOnly: false)
+        )
         config.mediaTypesRequiringUserActionForPlayback = []
         config.allowsAirPlayForMediaPlayback = true
         config.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")

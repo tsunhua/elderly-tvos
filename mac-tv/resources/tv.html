@@ -737,8 +737,10 @@ function stopMainPlayer(){
 function closePlayer(){ stopMainPlayer(); openView(PREV_VIEW || 'home'); }
 function toggleMainPlay(){
   if(isYtActive()){
-    if(ytPlaying){ ytCmd('pauseVideo'); ytPlaying=false; }
-    else { ytCmd('playVideo'); ytPlaying=true; }
+    const f=$('#ytFrame');
+    if(f && f.contentWindow){
+      f.contentWindow.postMessage({__kuwanYt:true, action:'toggle'}, '*');
+    }
     armPlayerHud();
     return;
   }
@@ -879,12 +881,12 @@ function handleCmd(cmd){
   } else if(cmd==='ch_prev' || (cmd==='up' && CUR_VIEW==='live')) stepLive(-1);
   else if(cmd==='ch_next' || (cmd==='down' && CUR_VIEW==='live')) stepLive(1);
   else if(cmd==='left' && CUR_VIEW==='player'){
-    if(isYtActive()){ ytTime=Math.max(0, ytTime-15); ytCmd('seekTo',[ytTime,true]); }
+    if(isYtActive()){ const f=$('#ytFrame'); f?.contentWindow?.postMessage({__kuwanYt:true, action:'seek', delta:-15}, '*'); }
     else $('#mainVideo').currentTime=Math.max(0,$('#mainVideo').currentTime-15);
     armPlayerHud();
   }
   else if(cmd==='right' && CUR_VIEW==='player'){
-    if(isYtActive()){ ytTime=ytTime+15; ytCmd('seekTo',[ytTime,true]); }
+    if(isYtActive()){ const f=$('#ytFrame'); f?.contentWindow?.postMessage({__kuwanYt:true, action:'seek', delta:15}, '*'); }
     else $('#mainVideo').currentTime+=15;
     armPlayerHud();
   }
