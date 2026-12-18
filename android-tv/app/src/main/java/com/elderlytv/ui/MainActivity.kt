@@ -138,24 +138,23 @@ class MainActivity : BaseTvActivity() {
     private fun updateCounts() {
         val store = App.instance.configStore
         val chCount = store.getAllChannels().size
-        tvLiveBadge.text = if (chCount > 0) "● 已載入 $chCount 個頻道" else "● 點擊載入或用手機新增直播源"
+        tvLiveBadge.text = if (chCount > 0) "🟢 $chCount 個可播頻道" else "● 點擊載入或用手機新增直播源"
         val customCount = store.getCustomVideos().size
-        tvCustomCount.text = "⭐ $customCount 部自定義影片"
+        tvCustomCount.text = "🔥 $customCount 部自定義影片"
     }
 
     private fun updateClock() {
         val cal = Calendar.getInstance()
         val hour = cal.get(Calendar.HOUR_OF_DAY)
         tvAmPm.text = when (hour) {
-            in 0..5 -> "凌晨"
-            in 6..11 -> "上午"
-            in 12..13 -> "中午"
-            in 14..17 -> "下午"
-            else -> "晚上"
+            in 0..5 -> "🦉 夜貓模式"
+            in 6..11 -> "☀️ 早安"
+            in 12..13 -> "🌤️ 午安"
+            in 14..17 -> "✨ 下午好"
+            else -> "🌙 晚上好"
         }
-        val h12 = if (hour % 12 == 0) 12 else hour % 12
         val min = cal.get(Calendar.MINUTE)
-        tvClock.text = "%d:%02d".format(h12, min)
+        tvClock.text = "%02d:%02d".format(hour, min)
         val df = SimpleDateFormat("M月d日 EEEE", Locale.TRADITIONAL_CHINESE)
         tvDate.text = df.format(Date())
     }

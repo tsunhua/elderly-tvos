@@ -2,23 +2,23 @@
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:state_focused="true">
         <shape android:shape="rectangle">
-            <gradient android:angle="135" android:startColor="#63223F" android:endColor="#2B121F" />
-            <corners android:radius="20dp" />
-            <stroke android:width="4dp" android:color="@color/ring_focus" />
+            <gradient android:angle="135" android:startColor="#FB7185" android:endColor="#C026D3" />
+            <corners android:radius="24dp" />
+            <stroke android:width="4dp" android:color="@color/ring_gold" />
         </shape>
     </item>
     <item android:state_pressed="true">
         <shape android:shape="rectangle">
-            <gradient android:angle="135" android:startColor="#541C35" android:endColor="#230E19" />
-            <corners android:radius="20dp" />
-            <stroke android:width="4dp" android:color="@color/ring_focus" />
+            <gradient android:angle="135" android:startColor="#F43F5E" android:endColor="#A21CAF" />
+            <corners android:radius="24dp" />
+            <stroke android:width="4dp" android:color="@color/ring_gold" />
         </shape>
     </item>
     <item>
         <shape android:shape="rectangle">
-            <gradient android:angle="135" android:startColor="#42192C" android:endColor="#1C0F16" />
-            <corners android:radius="20dp" />
-            <stroke android:width="2dp" android:color="#33FFFFFF" />
+            <gradient android:angle="135" android:startColor="#EC4899" android:endColor="#9333EA" />
+            <corners android:radius="24dp" />
+            <stroke android:width="2dp" android:color="#4DFFFFFF" />
         </shape>
     </item>
 </selector>

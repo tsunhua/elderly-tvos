@@ -8,11 +8,11 @@
 <style>
 :root{
   color-scheme:dark;
-  --bg:#0e1424;--card:#171f36;--border:#273357;--fg:#f7f8fa;--muted:#9fb0d8;
-  --nav:#2f6bff;--play:#1f9d57;--vol:#c46a08;--view:#8a4fd6;--pink:#e24e82;--danger:#c93a4a;--aux:#344162;
+  --bg:#0b1022;--card:#162040;--border:#2d3d70;--fg:#ffffff;--muted:#b4c4ec;
+  --nav:#3b82f6;--play:#10b981;--vol:#f59e0b;--view:#8b5cf6;--pink:#ec4899;--danger:#ef4444;--aux:#334470;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"PingFang TC","Noto Sans CJK TC",sans-serif}
+html,body{margin:0;background:linear-gradient(160deg,#121c3d 0%,#0b1022 55%,#1a1133 100%);min-height:100%;color:var(--fg);font-family:-apple-system,"PingFang TC","Noto Sans CJK TC",sans-serif}
 body{padding:max(12px,env(safe-area-inset-top)) 14px max(28px,env(safe-area-inset-bottom));max-width:560px;margin:auto}
 
 .top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
@@ -199,7 +199,7 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
   <div class="card">
     <div style="font-weight:800;margin-bottom:8px">手機搜 B 站（點選直接推送電視播放）</div>
     <div class="row">
-      <input id="biliQ" placeholder="搜潮劇、老電影、紀錄片…" onkeydown="if(event.key==='Enter')searchBili()">
+      <input id="biliQ" placeholder="搜動漫、電影解說、遊戲、數碼評測…" onkeydown="if(event.key==='Enter')searchBili()">
       <button class="btn pink sm" style="flex:none" onclick="searchBili()">搜尋</button>
     </div>
     <div id="biliResults"></div>

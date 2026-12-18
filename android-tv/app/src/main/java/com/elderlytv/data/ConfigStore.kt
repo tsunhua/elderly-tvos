@@ -45,16 +45,16 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
     }
 
     private fun defaultBiliCategories(): MutableList<BiliCategory> = mutableListOf(
-        BiliCategory("news", "時事新聞", "时事 新闻 国际 深度 解读"),
-        BiliCategory("opera", "戲曲潮劇", "潮剧 戏曲 精选"),
-        BiliCategory("movie", "經典電影", "经典电影 完整版 高清"),
-        BiliCategory("drama", "電視劇", "经典电视剧 全集 国产剧"),
-        BiliCategory("doc", "紀錄片", "央视 纪录片 自然 历史"),
-        BiliCategory("food", "家常美食", "家常菜 美食 做法"),
-        BiliCategory("music", "經典老歌", "经典老歌 怀旧 金曲"),
-        BiliCategory("health", "養生太極", "中老年 养生 八段锦 太极"),
-        BiliCategory("kids", "少兒動畫", "少儿 动画片 故事 绘本"),
-        BiliCategory("sci", "自然科普", "科普 动物 自然 世界")
+        BiliCategory("hot", "🔥 熱門精選", "热门 精选 高能 必看"),
+        BiliCategory("movie", "🎬 電影解說", "电影解说 高分电影 完整版"),
+        BiliCategory("anime", "⚡ 動漫番劇", "动漫 新番 鬼畜 高燃混剪"),
+        BiliCategory("game", "🎮 遊戲電競", "游戏 实况 电竞 攻略 集锦"),
+        BiliCategory("tech", "💻 科技數碼", "科技 数码 评测 AI 硬件"),
+        BiliCategory("variety", "😂 綜藝搞笑", "综艺 搞笑 沙雕 脱口秀"),
+        BiliCategory("music", "🎵 音樂現場", "音乐 MV Live 现场 华语"),
+        BiliCategory("vlog", "🍜 探店Vlog", "Vlog 探店 美食 旅行 日常"),
+        BiliCategory("doc", "🌍 紀錄探索", "纪录片 人文 历史 宇宙 探索"),
+        BiliCategory("sport", "🏀 體育健身", "NBA 足球 健身 体育 集锦")
     )
 
     private fun defaultLiveSources(): MutableList<LiveSource> = mutableListOf(
@@ -110,6 +110,14 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                     }
                 } else {
                     biliCategories = defaultBiliCategories()
+                }
+
+                // Upgrade old elderly default categories to youth categories automatically
+                if (biliCategories.any { it.id == "opera" && it.name == "戲曲潮劇" } &&
+                    biliCategories.any { it.id == "health" && it.name == "養生太極" }
+                ) {
+                    biliCategories = defaultBiliCategories()
+                    saveLocked()
                 }
 
                 customVideos.clear()

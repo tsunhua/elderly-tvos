@@ -2,9 +2,9 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_dark"
+    android:background="@drawable/bg_home"
     android:orientation="vertical"
-    android:padding="28dp">
+    android:padding="26dp">
 
     <!-- Top Header -->
     <LinearLayout
@@ -100,7 +100,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="電視直播"
+                    android:text="📺 電視直播"
                     android:textColor="@color/fg_primary"
                     android:textSize="38sp"
                     android:textStyle="bold" />
@@ -109,8 +109,8 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="支援自定義 M3U / TXT 直播源與手機一鍵換台"
-                    android:textColor="#D0DCF5"
+                    android:text="衛視 · 港澳台 · 體育 · 電影 24H 自動測活"
+                    android:textColor="#E2E8FF"
                     android:textSize="18sp" />
             </LinearLayout>
 
@@ -137,7 +137,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="哔哩哔哩"
+                        android:text="⚡ 哔哩哔哩"
                         android:textColor="@color/fg_primary"
                         android:textSize="34sp"
                         android:textStyle="bold" />
@@ -146,8 +146,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="自定義分類 · 戲曲電影紀錄片"
-                        android:textColor="#F5D0DE"
+                        android:text="熱門 · 動漫 · 遊戲 · 科技 · 影評"
+                        android:textColor="#FFE4F0"
                         android:textSize="17sp" />
                 </LinearLayout>
 
@@ -168,15 +168,15 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginBottom="8dp"
-                        android:text="⭐ 0 部影片"
-                        android:textColor="@color/ring_focus"
+                        android:text="🔥 0 部收藏"
+                        android:textColor="#FEF08A"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="我的收藏"
+                        android:text="⭐ 我的片單"
                         android:textColor="@color/fg_primary"
                         android:textSize="34sp"
                         android:textStyle="bold" />
@@ -185,8 +185,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
-                        android:text="自定義 B站連結 / 影片直鏈"
-                        android:textColor="#F0DEC5"
+                        android:text="手機一鍵推 BV / 追番直鏈"
+                        android:textColor="#FFF3D6"
                         android:textSize="17sp" />
                 </LinearLayout>
             </LinearLayout>
@@ -197,7 +197,7 @@
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
-            android:background="@drawable/bg_channel_item"
+            android:background="@drawable/bg_qr_panel"
             android:gravity="center"
             android:orientation="vertical"
             android:padding="20dp">
@@ -205,7 +205,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="手機掃碼遙控"
+                android:text="📱 掃碼遙控"
                 android:textColor="@color/fg_primary"
                 android:textSize="26sp"
                 android:textStyle="bold" />
