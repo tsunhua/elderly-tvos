@@ -116,11 +116,35 @@ abstract class BaseTvActivity : AppCompatActivity(), RemoteListener {
             }
         }
 
-        if (e.scroll < 0) {
-            sendKey(KeyEvent.KEYCODE_DPAD_UP)
-        } else if (e.scroll > 0) {
-            sendKey(KeyEvent.KEYCODE_DPAD_DOWN)
+        if (e.scroll != 0) {
+            val scrolled = scrollTargetAt(root, cursorX.toInt(), cursorY.toInt(), e.scroll * 55)
+            if (!scrolled) {
+                if (e.scroll < 0) sendKey(KeyEvent.KEYCODE_DPAD_UP)
+                else sendKey(KeyEvent.KEYCODE_DPAD_DOWN)
+            }
         }
+    }
+
+    private fun scrollTargetAt(view: View, x: Int, y: Int, dy: Int): Boolean {
+        if (view.visibility != View.VISIBLE) return false
+        val loc = IntArray(2)
+        view.getLocationOnScreen(loc)
+        val inside = x >= loc[0] && x <= loc[0] + view.width && y >= loc[1] && y <= loc[1] + view.height
+        if (!inside) return false
+        if (view is ViewGroup) {
+            for (i in view.childCount - 1 downTo 0) {
+                if (scrollTargetAt(view.getChildAt(i), x, y, dy)) return true
+            }
+        }
+        if (view.canScrollVertically(if (dy > 0) 1 else -1)) {
+            if (view is androidx.recyclerview.widget.RecyclerView) {
+                view.smoothScrollBy(0, dy)
+            } else {
+                view.scrollBy(0, dy)
+            }
+            return true
+        }
+        return false
     }
 
     protected open fun onCustomCommand(cmd: String): Boolean = false

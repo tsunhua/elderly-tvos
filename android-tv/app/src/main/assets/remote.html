@@ -335,25 +335,39 @@ function onVolCommit(v){ volDragging = false; syncVolUI(v); fetch('/api/volume?v
 
 (function initTouchpad(){
   const pad = $('#pad');
-  let lx=0, ly=0, sx=0, sy=0, moved=false, fingers=0, dx=0, dy=0, timer=null;
+  let lx=0, ly=0, sx=0, sy=0, sy2=0, moved=false, fingers=0, dx=0, dy=0, timer=null;
   function flush(){
     timer=null;
     if(Math.abs(dx)>=1 || Math.abs(dy)>=1){ mc('dx='+Math.round(dx)+'&dy='+Math.round(dy)); dx=0; dy=0; }
   }
   pad.addEventListener('touchstart', e=>{
-    e.preventDefault(); pad.classList.add('act'); fingers = e.touches.length;
-    const t = e.touches[0]; lx = sx = t.clientX; ly = sy = t.clientY; moved = false;
+    e.preventDefault(); pad.classList.add('act'); fingers = Math.max(fingers, e.touches.length);
+    const t = e.touches[0]; lx = sx = t.clientX; ly = sy = t.clientY; sy2 = 0;
+    if(e.touches.length === 1) moved = false;
   }, {passive:false});
   pad.addEventListener('touchmove', e=>{
     e.preventDefault(); const t = e.touches[0];
     const mx = t.clientX - lx, my = t.clientY - ly; lx = t.clientX; ly = t.clientY;
     if(Math.hypot(t.clientX-sx, t.clientY-sy) > 8) moved = true;
-    if(e.touches.length >= 2){ if(Math.abs(my) > 12) mc('s='+(my>0?3:-3)); }
-    else { dx += mx*1.6; dy += my*1.6; if(!timer) timer = setTimeout(flush, 35); }
+    if(e.touches.length >= 2){
+      sy2 += my;
+      if(Math.abs(sy2) >= 22){
+        mc('s=' + (sy2 > 0 ? -4 : 4));
+        sy2 = 0;
+      }
+    } else {
+      dx += mx*1.6; dy += my*1.6; if(!timer) timer = setTimeout(flush, 35);
+    }
   }, {passive:false});
   pad.addEventListener('touchend', e=>{
-    e.preventDefault(); pad.classList.remove('act');
-    if(e.touches.length===0 && !moved && fingers===1) mc('b=1');
+    e.preventDefault();
+    if(e.touches.length===0){
+      pad.classList.remove('act');
+      if(!moved && fingers===1) mc('b=1');
+      fingers = 0; sy2 = 0;
+    } else {
+      const t = e.touches[0]; lx = t.clientX; ly = t.clientY;
+    }
   }, {passive:false});
 })();
 
