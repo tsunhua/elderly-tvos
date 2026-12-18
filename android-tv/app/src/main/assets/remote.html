@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0e1424">
+<title>電視遙控與管理</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0e1424;--card:#171f36;--border:#273357;--fg:#f7f8fa;--muted:#9fb0d8;
+  --nav:#2f6bff;--play:#1f9d57;--vol:#c46a08;--view:#8a4fd6;--pink:#e24e82;--danger:#c93a4a;--aux:#344162;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,"PingFang TC","Noto Sans CJK TC",sans-serif}
+body{padding:max(12px,env(safe-area-inset-top)) 14px max(28px,env(safe-area-inset-bottom));max-width:560px;margin:auto}
+
+.top{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--play);box-shadow:0 0 0 4px #1f9d5744;flex:none}
+.dot.off{background:var(--danger);box-shadow:0 0 0 4px #c93a4a44}
+.top h1{margin:0;font-size:22px;flex:1}
+#now{font-size:14px;color:var(--muted);font-weight:600}
+
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#141b31;border:2px solid var(--border);border-radius:18px;padding:4px;margin-bottom:14px;position:sticky;top:6px;z-index:10}
+.tabs button{all:unset;text-align:center;padding:12px 4px;border-radius:14px;font-size:16px;font-weight:800;color:#b9c6e8;cursor:pointer}
+.tabs button.on{background:var(--nav);color:#fff}
+
+.pane{display:none}.pane.on{display:block}
+h2{font-size:15px;color:var(--muted);margin:16px 4px 8px;font-weight:700}
+
+.btn{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;
+  min-height:60px;border-radius:16px;font-size:18px;font-weight:800;color:#fff;background:var(--c,var(--aux));
+  box-shadow:inset 0 -4px 0 #0003;text-align:center;padding:8px 10px;user-select:none}
+.btn:active{transform:scale(.96);filter:brightness(.85)}
+.btn.sm{min-height:42px;font-size:14px;border-radius:12px;padding:6px 12px}
+.nav{--c:var(--nav)}.play{--c:var(--play)}.vol{--c:var(--vol)}.view{--c:var(--view)}.pink{--c:var(--pink)}.danger{--c:var(--danger)}
+
+.dpad{position:relative;width:min(74vw,290px);aspect-ratio:1;margin:6px auto 14px;border-radius:50%;
+  background:radial-gradient(circle,#1e2948 0,#141b31 100%);border:3px solid var(--border);box-shadow:0 10px 28px #0007}
+.dpad button{all:unset;position:absolute;display:flex;align-items:center;justify-content:center;cursor:pointer;
+  color:#dce6ff;font-size:28px;font-weight:900;border-radius:18px;user-select:none}
+.dpad button:active{background:#2f6bff55}
+.dpad .u{top:5%;left:33%;width:34%;height:28%}
+.dpad .d{bottom:5%;left:33%;width:34%;height:28%}
+.dpad .l{left:5%;top:33%;width:28%;height:34%}
+.dpad .r{right:5%;top:33%;width:28%;height:34%}
+.dpad .ok{left:31%;top:31%;width:38%;height:38%;border-radius:50%;background:var(--play);color:#fff;font-size:22px;box-shadow:inset 0 -4px 0 #0004}
+.dpad .ok:active{background:#17804a}
+
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.mt{margin-top:10px}
+
+.card{background:var(--card);border:1.5px solid var(--border);border-radius:16px;padding:12px;margin-bottom:12px}
+input,textarea{width:100%;font-size:16px;padding:11px 12px;border-radius:12px;border:1.5px solid var(--border);
+  background:#0f1629;color:#fff;outline:none;font-family:inherit}
+input:focus,textarea:focus{border-color:var(--nav)}
+textarea{min-height:110px;resize:vertical;line-height:1.45}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{min-width:0}
+
+.item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:12px;background:#11182c;border:1px solid #222e4f;margin-top:8px}
+.item .info{flex:1;min-width:0}
+.item .t{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.item img{width:76px;height:44px;object-fit:cover;border-radius:8px;background:#0a0e1a;flex:none}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#263357;color:#cfe0ff;margin-right:4px}
+
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);background:#fff;color:#111;
+  padding:10px 18px;border-radius:999px;font-weight:800;font-size:15px;opacity:0;transition:.2s;pointer-events:none;z-index:99;box-shadow:0 8px 24px #0008}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="top">
+  <i class="dot" id="dot"></i>
+  <h1>電視遙控</h1>
+  <span id="now">連線中…</span>
+</div>
+
+<div class="tabs">
+  <button id="t-rc" class="on" onclick="tab('rc')">遙控器</button>
+  <button id="t-live" onclick="tab('live')">直播源</button>
+  <button id="t-bili" onclick="tab('bili')">B站 / 影片</button>
+</div>
+
+<!-- 1. 遙控器 -->
+<div id="p-rc" class="pane on">
+  <div class="dpad">
+    <button class="u" onclick="cmd('up')">▲</button>
+    <button class="l" onclick="cmd('left')">◀</button>
+    <button class="ok" onclick="cmd('enter')">確定</button>
+    <button class="r" onclick="cmd('right')">▶</button>
+    <button class="d" onclick="cmd('down')">▼</button>
+  </div>
+
+  <div class="g3">
+    <button class="btn nav" onclick="cmd('back')">返回</button>
+    <button class="btn nav" onclick="cmd('home')">主頁</button>
+    <button class="btn vol" id="mutebtn" onclick="cmd('mute')">靜音</button>
+  </div>
+
+  <div class="g2 mt">
+    <button class="btn vol" onclick="cmd('vol_up')">🔊 聲音大</button>
+    <button class="btn vol" onclick="cmd('vol_down')">🔉 聲音小</button>
+  </div>
+
+  <div class="g2 mt">
+    <button class="btn play" onclick="cmd('ch_prev')">⬆ 上一台</button>
+    <button class="btn play" onclick="cmd('ch_next')">⬇ 下一台</button>
+  </div>
+
+  <h2>播放與快速入口</h2>
+  <div class="g2">
+    <button class="btn nav" onclick="cmd('live')">📺 電視直播</button>
+    <button class="btn pink" onclick="cmd('bili')">🎬 哔哩哔哩</button>
+  </div>
+  <div class="g3 mt">
+    <button class="btn view" onclick="cmd('seek_back')">⏪ 快退</button>
+    <button class="btn play" onclick="cmd('play_pause')">⏯ 暫停</button>
+    <button class="btn view" onclick="cmd('seek_fwd')">⏩ 快進</button>
+  </div>
+  <div class="mt">
+    <button class="btn view" style="width:100%" onclick="cmd('full')">⛶ 滿屏 / 顯示列表</button>
+  </div>
+
+  <h2>快速搜尋 B 站（送到電視）</h2>
+  <div class="card">
+    <div class="row">
+      <input id="quickQ" placeholder="輸入想看的片名、戲曲、新聞…" onkeydown="if(event.key==='Enter')searchOnTv()">
+      <button class="btn pink sm" style="flex:none" onclick="searchOnTv()">搜尋</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2. 直播源管理 -->
+<div id="p-live" class="pane">
+  <div class="card">
+    <div style="font-weight:800;margin-bottom:8px">新增遠端訂閱（M3U / TXT 網址）</div>
+    <input id="srcName" placeholder="名稱（例：家庭自用源）" style="margin-bottom:8px">
+    <div class="row">
+      <input id="srcUrl" placeholder="https://... .m3u 或 .txt">
+      <button class="btn nav sm" style="flex:none" onclick="addSource()">新增</button>
+    </div>
+    <div id="srcList"></div>
+    <button class="btn play sm mt" style="width:100%" onclick="refreshLive()">🔄 重新整理全部訂閱源</button>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:800;margin-bottom:6px">自定義頻道（直接貼上，優先顯示）</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:8px">支援「頻道名,網址」每行一條，或直接貼 #EXTM3U 內容</div>
+    <textarea id="customCh" placeholder="CCTV-1,http://example.com/cctv1.m3u8&#10;潮州綜合,http://example.com/cz.m3u8"></textarea>
+    <button class="btn nav sm mt" style="width:100%" onclick="saveCustomChannels()">💾 儲存自定義頻道</button>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:8px">
+      <div style="font-weight:800;flex:1">頻道列表（點一下直接在電視播）</div>
+      <span id="chCount" style="font-size:13px;color:var(--muted)">0 台</span>
+    </div>
+    <input id="chFilter" placeholder="搜尋頻道名稱…" oninput="renderChannels()">
+    <div id="chList"></div>
+  </div>
+</div>
+
+<!-- 3. B站與自定義影片 -->
+<div id="p-bili" class="pane">
+  <div class="card">
+    <div style="font-weight:800;margin-bottom:8px">貼上 B 站連結 / BV 號 / 影片直鏈</div>
+    <input id="vidInput" placeholder="例：BV1xx411c7mD 或 b23.tv/... 或 .mp4/.m3u8" style="margin-bottom:8px">
+    <input id="vidTitle" placeholder="自定義標題（可留空，B站會自動抓標題）" style="margin-bottom:8px">
+    <div class="g2">
+      <button class="btn pink sm" onclick="playCustomInput()">▶ 立即在電視播</button>
+      <button class="btn nav sm" onclick="addCustomVideo()">⭐ 加入收藏</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:800;margin-bottom:8px">手機搜 B 站（點選直接推送電視播放）</div>
+    <div class="row">
+      <input id="biliQ" placeholder="搜潮劇、老電影、紀錄片…" onkeydown="if(event.key==='Enter')searchBili()">
+      <button class="btn pink sm" style="flex:none" onclick="searchBili()">搜尋</button>
+    </div>
+    <div id="biliResults"></div>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:800;margin-bottom:4px">我的自定義影片 / 收藏</div>
+    <div id="customVidList"></div>
+  </div>
+
+  <div class="card">
+    <div style="font-weight:800;margin-bottom:8px">自定義電視 B 站分類</div>
+    <div class="row" style="margin-bottom:8px">
+      <input id="catName" placeholder="分類名（如：粵劇）">
+      <input id="catKw" placeholder="搜尋詞（如：粵劇 全本）">
+      <button class="btn nav sm" style="flex:none" onclick="addCat()">新增</button>
+    </div>
+    <div id="catList"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const $=s=>document.querySelector(s);
+let CFG={liveSources:[],biliCategories:[],customVideos:[],channels:[],customChannelsText:''};
+let tt;
+function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1800)}
+function esc(s){return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function tab(name){
+  ['rc','live','bili'].forEach(k=>{
+    $('#t-'+k).classList.toggle('on',k===name);
+    $('#p-'+k).classList.toggle('on',k===name);
+  });
+  if(name!=='rc') loadConfig();
+}
+
+async function api(url, data){
+  const opt = data ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)} : {};
+  const r = await fetch(url, opt);
+  return await r.json();
+}
+
+function cmd(c){
+  if(navigator.vibrate) navigator.vibrate(15);
+  fetch('/c/'+c).then(()=>toast('已送出')).catch(()=>toast('連不上電視'));
+}
+
+async function pollState(){
+  try{
+    const s = await api('/api/state');
+    $('#dot').classList.remove('off');
+    $('#now').textContent = s.title || '已連線';
+    $('#mutebtn').textContent = s.muted ? '已靜音' : '靜音';
+  }catch{
+    $('#dot').classList.add('off');
+    $('#now').textContent = '未連線';
+  }
+}
+
+async function loadConfig(){
+  try{
+    CFG = await api('/api/config');
+    $('#customCh').value = CFG.customChannelsText || '';
+    $('#chCount').textContent = (CFG.totalChannels || 0) + ' 台';
+    renderSources();
+    renderChannels();
+    renderCustomVideos();
+    renderCats();
+  }catch{ toast('讀取設定失敗'); }
+}
+
+function renderSources(){
+  const el = $('#srcList');
+  if(!CFG.liveSources.length){ el.innerHTML='<div style="color:var(--muted);font-size:13px;margin-top:8px">尚無遠端訂閱</div>'; return; }
+  el.innerHTML = CFG.liveSources.map(s=>`
+    <div class="item">
+      <div class="info"><div class="t">${esc(s.name)}</div><div class="s">${esc(s.url)}</div></div>
+      <button class="btn sm ${s.enabled?'play':''}" onclick="toggleSource('${esc(s.id)}')">${s.enabled?'啟用':'停用'}</button>
+      <button class="btn sm danger" onclick="delSource('${esc(s.id)}')">刪</button>
+    </div>`).join('');
+}
+
+function renderChannels(){
+  const q = ($('#chFilter').value||'').trim().toLowerCase();
+  const list = (CFG.channels||[]).filter(c=>!q || c.name.toLowerCase().includes(q) || c.group.toLowerCase().includes(q)).slice(0,80);
+  const el = $('#chList');
+  if(!list.length){ el.innerHTML='<div style="color:var(--muted);font-size:13px;margin-top:8px">沒有符合的頻道</div>'; return; }
+  el.innerHTML = list.map((c,i)=>`
+    <div class="item">
+      <div class="info"><div class="t"><span class="pill">${esc(c.group)}</span>${esc(c.name)}</div></div>
+      <button class="btn sm play" onclick="playChannel(${i})">播放</button>
+    </div>`).join('');
+  window._filteredChannels = list;
+}
+
+async function playChannel(i){
+  const c = window._filteredChannels[i];
+  if(!c) return;
+  await api('/api/live/play', c);
+  toast('已切換：' + c.name);
+}
+
+async function addSource(){
+  const name = $('#srcName').value.trim(), url = $('#srcUrl').value.trim();
+  if(!url){ toast('請輸入訂閱網址'); return; }
+  toast('正在載入訂閱…');
+  const r = await api('/api/live/source', {name, url});
+  if(r.ok){ $('#srcName').value=''; $('#srcUrl').value=''; toast(r.msg||'新增成功'); loadConfig(); }
+  else toast(r.error||'新增失敗');
+}
+
+async function delSource(id){
+  await api('/api/live/source/delete', {id});
+  toast('已刪除'); loadConfig();
+}
+
+async function toggleSource(id){
+  toast('更新中…');
+  await api('/api/live/source/toggle', {id});
+  loadConfig();
+}
+
+async function refreshLive(){
+  toast('正在更新直播源…');
+  const r = await api('/api/live/refresh', {});
+  toast(r.msg||'更新完成'); loadConfig();
+}
+
+async function saveCustomChannels(){
+  const r = await api('/api/live/custom', {text: $('#customCh').value});
+  if(r.ok){ toast('已儲存，共 ' + r.count + ' 台'); loadConfig(); }
+}
+
+async function searchOnTv(){
+  const q = $('#quickQ').value.trim();
+  if(!q) return;
+  await api('/api/bili/search_tv', {q});
+  toast('已在電視搜尋：' + q);
+  $('#quickQ').value = '';
+}
+
+async function playCustomInput(){
+  const input = $('#vidInput').value.trim(), title = $('#vidTitle').value.trim();
+  if(!input){ toast('請輸入 B站連結、BV號或影片網址'); return; }
+  toast('正在解析並推送…');
+  const r = await api('/api/bili/play', {input, title});
+  if(r.ok) toast('電視開始播放：' + (r.title||''));
+  else toast(r.error||'解析失敗');
+}
+
+async function addCustomVideo(){
+  const input = $('#vidInput').value.trim(), title = $('#vidTitle').value.trim();
+  if(!input){ toast('請輸入連結或 BV 號'); return; }
+  toast('正在解析…');
+  const r = await api('/api/video/add', {input, title});
+  if(r.ok){ $('#vidInput').value=''; $('#vidTitle').value=''; toast('已收藏：' + r.title); loadConfig(); }
+  else toast(r.error||'加入失敗');
+}
+
+function renderCustomVideos(){
+  const el = $('#customVidList');
+  if(!CFG.customVideos.length){ el.innerHTML='<div style="color:var(--muted);font-size:13px;margin-top:8px">尚無自定義影片，可在上方貼入 BV 號或連結加入</div>'; return; }
+  el.innerHTML = CFG.customVideos.map(v=>`
+    <div class="item">
+      ${v.cover?`<img src="${esc(v.cover)}" referrerpolicy="no-referrer">`:''}
+      <div class="info"><div class="t">${esc(v.title)}</div><div class="s"><span class="pill">${v.type==='bili'?'B站':'直鏈'}</span>${esc(v.author||v.target)}</div></div>
+      <button class="btn sm pink" onclick="playSaved('${esc(v.type)}','${esc(v.target)}','${esc(v.title)}')">播</button>
+      <button class="btn sm danger" onclick="delVideo('${esc(v.id)}')">刪</button>
+    </div>`).join('');
+}
+
+async function playSaved(type, target, title){
+  if(type==='bili') await api('/api/bili/play', {bvid: target, title});
+  else await api('/api/bili/play', {input: target, title});
+  toast('已推送播放');
+}
+
+async function delVideo(id){
+  await api('/api/video/delete', {id});
+  toast('已刪除'); loadConfig();
+}
+
+async function searchBili(){
+  const q = $('#biliQ').value.trim();
+  if(!q) return;
+  $('#biliResults').innerHTML = '<div style="color:var(--muted);font-size:13px;margin-top:8px">搜尋中…</div>';
+  try{
+    const r = await api('/api/bili/search?q=' + encodeURIComponent(q));
+    const list = r.items || [];
+    window._biliRes = list;
+    if(!list.length){ $('#biliResults').innerHTML='<div style="color:var(--muted);font-size:13px;margin-top:8px">沒有找到相關影片</div>'; return; }
+    $('#biliResults').innerHTML = list.slice(0,15).map((v,i)=>`
+      <div class="item">
+        <img src="${esc(v.pic)}" referrerpolicy="no-referrer">
+        <div class="info"><div class="t">${esc(v.title)}</div><div class="s">${esc(v.author)} · ${esc(v.dur)}</div></div>
+        <button class="btn sm pink" onclick="playBiliIdx(${i})">播</button>
+        <button class="btn sm nav" onclick="favBiliIdx(${i})">藏</button>
+      </div>`).join('');
+  }catch{ toast('搜尋失敗'); }
+}
+
+async function playBiliIdx(i){
+  const v = window._biliRes[i];
+  if(!v) return;
+  await api('/api/bili/play', {bvid: v.bvid, cid: v.cid, title: v.title});
+  toast('電視開始播放：' + v.title);
+}
+
+async function favBiliIdx(i){
+  const v = window._biliRes[i];
+  if(!v) return;
+  await api('/api/video/add', {input: v.bvid, title: v.title});
+  toast('已收藏'); loadConfig();
+}
+
+function renderCats(){
+  const el = $('#catList');
+  el.innerHTML = (CFG.biliCategories||[]).map(c=>`
+    <div class="item">
+      <div class="info"><div class="t">${esc(c.name)}</div><div class="s">關鍵字：${esc(c.keyword)}</div></div>
+      <button class="btn sm danger" onclick="delCat('${esc(c.id)}')">刪</button>
+    </div>`).join('');
+}
+
+async function addCat(){
+  const name = $('#catName').value.trim(), keyword = $('#catKw').value.trim();
+  if(!name){ toast('請輸入分類名'); return; }
+  await api('/api/bili/category', {name, keyword});
+  $('#catName').value=''; $('#catKw').value='';
+  toast('已新增分類'); loadConfig();
+}
+
+async function delCat(id){
+  await api('/api/bili/category/delete', {id});
+  toast('已刪除'); loadConfig();
+}
+
+pollState();
+setInterval(pollState, 3000);
+</script>
+</body>
+</html>
