@@ -276,7 +276,7 @@ let CFG={channels:[],biliCategories:[],customVideos:[]};
 let CUR_VIEW='home', PREV_VIEW='home';
 let liveHls=null, mainHls=null, curLiveCh=null, curLiveGrp='', liveGroups=[];
 let dduanCat='/movie', dduanPage=1, dduanBusy=false, dduanMore=true, dduanSearch=false;
-let biliCat='', biliOpenCustom=false;
+let biliCat='', biliOpenCustom=false, biliQuery='', biliPage=1, biliBusy=false, biliMore=true;
 
 function esc(s){return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function reportState(screen, title){
@@ -508,7 +508,7 @@ function renderBiliCats(){
     cats.map(c=>`<button class="chip ${c.id===biliCat?'on':''}" onclick="selectBiliCat('${esc(c.id)}')">${esc(c.name)}</button>`).join('');
 }
 function showCustomVideos(){
-  biliCat='__custom__'; renderBiliCats();
+  biliCat='__custom__'; biliQuery=''; biliMore=false; renderBiliCats();
   const list = CFG.customVideos||[];
   const g=$('#biliGrid'); g.innerHTML='';
   if(!list.length){ $('#biliStatus').textContent='尚無收藏影片，可在手機掃碼頁貼上 BV 號或連結加入'; $('#biliStatus').style.display='block'; return; }
@@ -523,31 +523,58 @@ function showCustomVideos(){
 function selectBiliCat(id){
   biliCat=id; renderBiliCats();
   const cat=(CFG.biliCategories||[]).find(c=>c.id===id);
-  if(cat) fetchBiliList(cat.keyword);
+  if(cat) fetchBiliList(cat.keyword, true);
 }
 function searchBili(kw){
   const q = kw !== undefined ? kw : $('#biliQ').value.trim();
   if(!q) return;
   $('#biliQ').value = q;
   biliCat=''; renderBiliCats();
-  fetchBiliList(q);
+  fetchBiliList(q, true);
 }
-async function fetchBiliList(q){
-  $('#biliGrid').innerHTML=''; $('#biliStatus').textContent=`正在載入「${q}」…`; $('#biliStatus').style.display='block';
+function appendBiliItems(list){
+  const g=$('#biliGrid');
+  list.forEach(v=>{
+    if(window._biliSeen.has(v.bvid)) return;
+    window._biliSeen.add(v.bvid);
+    const btn=document.createElement('button'); btn.className='vcard';
+    btn.innerHTML=`<div class="thumb"><img src="/p?u=${encodeURIComponent(v.pic)}&r=${encodeURIComponent('https://www.bilibili.com/')}" loading="lazy"><span class="dur">${esc(v.dur)}</span></div><div class="meta"><div class="vt">${esc(v.title)}</div><div class="va">${esc(v.author)}</div></div>`;
+    btn.onclick=()=>playBiliVideo(v.bvid, v.cid, v.title);
+    g.appendChild(btn);
+  });
+}
+async function fetchBiliList(q, reset=true){
+  if(reset){
+    biliQuery=q; biliPage=1; biliMore=true; biliBusy=true;
+    window._biliSeen = new Set();
+    $('#biliGrid').innerHTML='';
+    $('#biliStatus').textContent=`正在載入「${q}」…`;
+    $('#biliStatus').style.display='block';
+  }
   try{
-    const r = await fetch('/api/bili/search?q='+encodeURIComponent(q)).then(r=>r.json());
+    const r = await fetch(`/api/bili/search?q=${encodeURIComponent(biliQuery)}&page=${biliPage}`).then(r=>r.json());
     const list = r.items||[];
-    if(!list.length){ $('#biliStatus').textContent='沒有找到相關影片'; return; }
+    biliBusy=false;
+    if(!list.length){
+      biliMore=false;
+      if(reset) $('#biliStatus').textContent='沒有找到相關影片';
+      return;
+    }
     $('#biliStatus').style.display='none';
-    const g=$('#biliGrid');
-    list.forEach(v=>{
-      const btn=document.createElement('button'); btn.className='vcard';
-      btn.innerHTML=`<div class="thumb"><img src="/p?u=${encodeURIComponent(v.pic)}&r=${encodeURIComponent('https://www.bilibili.com/')}" loading="lazy"><span class="dur">${esc(v.dur)}</span></div><div class="meta"><div class="vt">${esc(v.title)}</div><div class="va">${esc(v.author)}</div></div>`;
-      btn.onclick=()=>playBiliVideo(v.bvid, v.cid, v.title);
-      g.appendChild(btn);
-    });
-  }catch{ $('#biliStatus').textContent='載入失敗'; }
+    appendBiliItems(list);
+  }catch{
+    biliBusy=false;
+    if(reset) $('#biliStatus').textContent='載入失敗';
+  }
 }
+$('#biliScroll').addEventListener('scroll', e=>{
+  const el=e.target;
+  if(biliBusy || !biliMore || !biliQuery || biliCat==='__custom__') return;
+  if(el.scrollTop + el.clientHeight >= el.scrollHeight - 280){
+    biliBusy=true; biliPage++;
+    fetchBiliList(biliQuery, false);
+  }
+});
 async function playBiliVideo(bvid, cid, title){
   openView('player');
   $('#playerTitle').textContent = title || bvid;
