@@ -64,6 +64,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
     )
 
     private fun defaultLiveSources(): MutableList<LiveSource> = mutableListOf(
+        LiveSource("fmm-ipv6", "超清 IPv6 直播 (fanmingming)", "${GH_PROXY}fanmingming/live/main/tv/m3u/ipv6.m3u", true),
         LiveSource("freetv-tw", "台灣精選 (Free-TV)", "${GH_PROXY}Free-TV/IPTV/master/playlists/playlist_taiwan.m3u8", true),
         LiveSource("iptv-tw", "台灣頻道 (iptv-org)", "${IPTV_ORG}countries/tw.m3u", true),
         LiveSource("suxuang-tw", "台灣與衛視 (suxuang)", "${GH_PROXY}suxuang/myIPTV/main/ipv4.m3u", true),
