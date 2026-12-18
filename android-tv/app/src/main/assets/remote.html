@@ -18,8 +18,8 @@
   --green:#10b981;
   --pink:#ec4899;
 }
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,"SF Pro Display","PingFang TC","Noto Sans CJK TC",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,"SF Pro Display","PingFang TC","Noto Sans CJK TC",sans-serif;overscroll-behavior:none}
 body{display:flex;flex-direction:column;max-width:480px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom))}
 
 /* Top Header */
@@ -268,6 +268,14 @@ textarea{min-height:92px;resize:vertical;line-height:1.45}
 <div id="toast"></div>
 
 <script>
+["gesturestart","gesturechange","gestureend","dblclick"].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+let _lastTap=0;
+document.addEventListener("touchend",e=>{
+  if(e.target && e.target.closest && e.target.closest("button,input,textarea"))return;
+  const now=Date.now();
+  if(now-_lastTap<320){ e.preventDefault(); }
+  _lastTap=now;
+},{passive:false});
 const $=s=>document.querySelector(s);
 let CFG={liveSources:[],biliCategories:[],customVideos:[],channels:[],customChannelsText:''};
 let tt, volDragging=false, volTimer=null;
