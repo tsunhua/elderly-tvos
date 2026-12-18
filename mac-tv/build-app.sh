@@ -35,6 +35,8 @@ cat > "$BUILD_APP/Contents/Info.plist" << 'EOF'
   <string>1.0.0</string>
   <key>CFBundleExecutable</key>
   <string>KuwanTV</string>
+  <key>CFBundleIconFile</key>
+  <string>AppIcon</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>LSMinimumSystemVersion</key>
@@ -53,6 +55,10 @@ EOF
 cp "$MAC_DIR/resources/server.py" "$BUILD_APP/Contents/Resources/server.py"
 cp "$MAC_DIR/resources/tv.html" "$BUILD_APP/Contents/Resources/tv.html"
 cp "$MAC_DIR/resources/remote.html" "$BUILD_APP/Contents/Resources/remote.html"
+cp "$MAC_DIR/resources/logo.png" "$BUILD_APP/Contents/Resources/logo.png"
+if [ -f "$MAC_DIR/resources/AppIcon.icns" ]; then
+  cp "$MAC_DIR/resources/AppIcon.icns" "$BUILD_APP/Contents/Resources/AppIcon.icns"
+fi
 cp "$ROOT_DIR/hls.min.js" "$BUILD_APP/Contents/Resources/hls.min.js"
 cp "$ROOT_DIR/qrcode.min.js" "$BUILD_APP/Contents/Resources/qrcode.min.js"
 chmod +x "$BUILD_APP/Contents/Resources/server.py"

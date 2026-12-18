@@ -132,7 +132,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(135deg
 <!-- 1. Home -->
 <section id="v-home" class="view on">
   <div class="hdr">
-    <div class="clock-wrap">
+    <div class="clock-wrap" style="align-items:center">
+      <img src="/logo.png" alt="酷玩 TV" style="width:48px;height:48px;border-radius:12px;box-shadow:0 4px 14px rgba(0,0,0,.45)">
       <span id="greet">🌙 晚上好</span>
       <span id="clock">22:00</span>
       <span id="date"></span>
@@ -314,7 +315,14 @@ async function loadMeta(){
     if(st.remoteUrl && $('#qrUrl').textContent !== st.remoteUrl){
       $('#qrUrl').textContent = st.remoteUrl;
       $('#qrBox').innerHTML = '';
-      if(window.QRCode) new QRCode($('#qrBox'), {text: st.remoteUrl, width:176, height:176, colorDark:'#0b1022', colorLight:'#ffffff'});
+      if(typeof window.qrcode === 'function'){
+        const qr = window.qrcode(0, 'M');
+        qr.addData(st.remoteUrl);
+        qr.make();
+        $('#qrBox').innerHTML = qr.createSvgTag({cellSize: 4, margin: 1});
+        const svg = $('#qrBox svg');
+        if(svg){ svg.style.width='176px'; svg.style.height='176px'; svg.style.display='block'; }
+      }
     }
     if(CUR_VIEW==='live') renderLiveLists();
   }catch{}

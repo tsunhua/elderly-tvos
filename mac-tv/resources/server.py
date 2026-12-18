@@ -416,7 +416,23 @@ def refresh_channels():
             except Exception as e:
                 errors.append(f"{src['name']}: {e}")
 
+        alive = []
+        alive_lock = threading.Lock()
+
+        def sort_and_cap(items):
+            s = sorted(items, key=lambda c: (GROUP_ORDER.get(c["group"], 99), 0 if CJK_RE.search(c["name"]) else 1, c["name"]))
+            gcnt = {}
+            out = []
+            for c in s:
+                if GROUP_ORDER.get(c["group"], 99) >= 8 or c["group"] == "音樂頻道":
+                    gcnt[c["group"]] = gcnt.get(c["group"], 0) + 1
+                    if gcnt[c["group"]] > 35:
+                        continue
+                out.append(c)
+            return out
+
         def check_bucket(bucket):
+            global CACHED_CHANNELS
             ok = []
             for c in bucket:
                 if is_stream_alive(c["url"], c.get("referer", "")):
@@ -427,20 +443,20 @@ def refresh_channels():
                 return None
             res = dict(ok[0])
             res["backupUrls"] = [x["url"] for x in ok[1:]]
+            with alive_lock:
+                alive.append(res)
+                # Publish incrementally so Live TV has channels within seconds on first launch
+                if len(alive) in (5, 15, 35, 70, 120):
+                    snap = sort_and_cap(alive)
+                    with CFG_LOCK:
+                        CACHED_CHANNELS = snap
+                    broadcast("config_updated")
             return res
 
-        with ThreadPoolExecutor(max_workers=20) as ex:
-            alive = [x for x in ex.map(check_bucket, candidates.values()) if x]
+        with ThreadPoolExecutor(max_workers=32) as ex:
+            list(ex.map(check_bucket, candidates.values()))
 
-        alive.sort(key=lambda c: (GROUP_ORDER.get(c["group"], 99), 0 if CJK_RE.search(c["name"]) else 1, c["name"]))
-        gcnt = {}
-        capped = []
-        for c in alive:
-            if GROUP_ORDER.get(c["group"], 99) >= 8 or c["group"] == "音樂頻道":
-                gcnt[c["group"]] = gcnt.get(c["group"], 0) + 1
-                if gcnt[c["group"]] > 35:
-                    continue
-            capped.append(c)
+        capped = sort_and_cap(alive)
 
         with CFG_LOCK:
             if len(capped) >= 5 or not CACHED_CHANNELS:
@@ -756,6 +772,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_file("hls.min.js", "application/javascript")
         if path == "/qrcode.js":
             return self.send_file("qrcode.min.js", "application/javascript")
+        if path == "/logo.png":
+            return self.send_file("logo.png", "image/png")
 
         if path == "/api/events":
             self.send_response(200)
