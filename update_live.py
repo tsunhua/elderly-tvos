@@ -95,7 +95,7 @@ def load_xml(url, t=120):
     if x[:2] == b"\x1f\x8b": x = gzip.decompress(x)
     return ET.fromstring(x)
 
-function cn_group(g, n):
+def cn_group(g, n):
     s = (g + " " + n).lower()
     if any(k in s for k in ("广东", "珠江", "南方", "广州", "深圳", "汕头", "潮州", "guangdong", "guangzhou", "shenzhen")): return "广东频道"
     if "卫视" in s or "衛視" in s: return "卫视频道"
