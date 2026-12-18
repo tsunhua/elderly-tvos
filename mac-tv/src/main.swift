@@ -83,6 +83,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
         config.userContentController.add(self, name: "kuwanLogin")
+        config.userContentController.add(self, name: "kuwanApp")
         config.mediaTypesRequiringUserActionForPlayback = []
         config.allowsAirPlayForMediaPlayback = true
         config.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
@@ -120,8 +121,20 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
     }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard message.name == "kuwanLogin", let site = message.body as? String else { return }
-        openLoginWindow(site: site)
+        if message.name == "kuwanLogin", let site = message.body as? String {
+            openLoginWindow(site: site)
+        } else if message.name == "kuwanApp", let action = message.body as? String {
+            let isFull = window.styleMask.contains(.fullScreen)
+            if action == "toggleFullScreen" {
+                NSApp.activate(ignoringOtherApps: true)
+                window.toggleFullScreen(nil)
+            } else if action == "enterFullScreen", !isFull {
+                NSApp.activate(ignoringOtherApps: true)
+                window.toggleFullScreen(nil)
+            } else if action == "exitFullScreen", isFull {
+                window.toggleFullScreen(nil)
+            }
+        }
     }
 
     func openLoginWindow(site: String) {

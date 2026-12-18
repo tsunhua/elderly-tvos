@@ -150,8 +150,8 @@ textarea{min-height:92px;resize:vertical;line-height:1.45}
         <input type="range" id="volRange" min="0" max="100" value="50" oninput="onVolSlide(this.value)" onchange="onVolCommit(this.value)">
         <span id="volVal">50%</span>
       </div>
-      <button class="neu-btn circle" onclick="cmd('full')" aria-label="選單">
-        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      <button class="neu-btn circle" onclick="cmd('full')" aria-label="全螢幕" title="切換全螢幕">
+        <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
       </button>
     </div>
 
@@ -181,10 +181,15 @@ textarea{min-height:92px;resize:vertical;line-height:1.45}
 <div id="p-tp" class="pane">
   <div class="rc-wrap">
     <div id="pad" class="neu"><div>單指滑動 ＝ <b>移動鼠標</b><br>輕點 ＝ <b>點擊</b> · 雙指滑動 ＝ <b>翻頁</b></div></div>
-    <div class="neu vol-pill" style="flex:none;margin-bottom:18px">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#66758f" stroke-width="2.2" stroke-linecap="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
-      <input type="range" id="volRange2" min="0" max="100" value="50" oninput="onVolSlide(this.value)" onchange="onVolCommit(this.value)">
-      <span id="volVal2">50%</span>
+    <div class="rc-top" style="margin-bottom:18px">
+      <div class="neu vol-pill">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#66758f" stroke-width="2.2" stroke-linecap="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>
+        <input type="range" id="volRange2" min="0" max="100" value="50" oninput="onVolSlide(this.value)" onchange="onVolCommit(this.value)">
+        <span id="volVal2">50%</span>
+      </div>
+      <button class="neu-btn circle" onclick="cmd('full')" aria-label="全螢幕" title="切換全螢幕">
+        <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+      </button>
     </div>
     <div class="rc-bot">
       <button class="neu-btn circle" onclick="cmd('home')" aria-label="主頁">
