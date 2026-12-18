@@ -45,6 +45,10 @@ class DduanActivity : BaseTvActivity() {
     )
     private var selectedCatPath = "/movie"
     private var loadSeq = 0
+    private var currentPage = 1
+    private var isLoadingMore = false
+    private var hasMore = true
+    private var isSearchMode = false
 
     private var activeMovieTitle = ""
     private var activeSources: List<DduanSource> = emptyList()
@@ -71,8 +75,19 @@ class DduanActivity : BaseTvActivity() {
         sourceBar = findViewById(R.id.sourceBar)
         rvEpisodes = findViewById(R.id.rvEpisodes)
 
-        rvDduan.layoutManager = GridLayoutManager(this, 4)
+        val gridLm = GridLayoutManager(this, 4)
+        rvDduan.layoutManager = gridLm
         rvDduan.adapter = movieAdapter
+        rvDduan.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                if (dy <= 0 || isLoadingMore || !hasMore || isSearchMode) return
+                val total = gridLm.itemCount
+                val last = gridLm.findLastVisibleItemPosition()
+                if (total > 0 && last >= total - 8) {
+                    loadNextPage()
+                }
+            }
+        })
 
         rvEpisodes.layoutManager = GridLayoutManager(this, 4)
         rvEpisodes.adapter = epAdapter
@@ -149,6 +164,10 @@ class DduanActivity : BaseTvActivity() {
 
     private fun loadCategory(path: String) {
         val seq = ++loadSeq
+        isSearchMode = false
+        currentPage = 1
+        hasMore = true
+        isLoadingMore = true
         tvStatus.text = "正在從低端影視載入…"
         tvStatus.visibility = View.VISIBLE
         movieAdapter.submit(emptyList())
@@ -156,8 +175,10 @@ class DduanActivity : BaseTvActivity() {
             val items = App.instance.dduanApi.fetchList(path, 1)
             runOnUiThread {
                 if (seq != loadSeq) return@runOnUiThread
+                isLoadingMore = false
                 updateDomainBadge()
                 if (items.isEmpty()) {
+                    hasMore = false
                     tvStatus.text = "載入失敗，請按「測域名」切換備用域名"
                     tvStatus.visibility = View.VISIBLE
                 } else {
@@ -168,10 +189,32 @@ class DduanActivity : BaseTvActivity() {
         }.start()
     }
 
+    private fun loadNextPage() {
+        if (isLoadingMore || !hasMore || isSearchMode || selectedCatPath.isEmpty()) return
+        isLoadingMore = true
+        val seq = loadSeq
+        val nextPage = currentPage + 1
+        Thread {
+            val more = App.instance.dduanApi.fetchList(selectedCatPath, nextPage)
+            runOnUiThread {
+                if (seq != loadSeq) return@runOnUiThread
+                isLoadingMore = false
+                if (more.isEmpty()) {
+                    hasMore = false
+                } else {
+                    currentPage = nextPage
+                    movieAdapter.append(more)
+                }
+            }
+        }.start()
+    }
+
     private fun runSearch(query: String) {
         val q = query.trim()
         if (q.isEmpty()) return
         val seq = ++loadSeq
+        isSearchMode = true
+        hasMore = false
         selectedCatPath = ""
         renderCategories()
         tvStatus.text = "搜尋「$q」中…"
@@ -282,11 +325,20 @@ class DduanActivity : BaseTvActivity() {
         private val onClick: (DduanItem) -> Unit
     ) : RecyclerView.Adapter<MovieAdapter.VH>() {
 
-        private var items: List<DduanItem> = emptyList()
+        private var items: MutableList<DduanItem> = mutableListOf()
 
         fun submit(list: List<DduanItem>) {
-            items = list
+            items = list.toMutableList()
             notifyDataSetChanged()
+        }
+
+        fun append(more: List<DduanItem>) {
+            val existing = items.map { it.path }.toHashSet()
+            val fresh = more.filter { it.path !in existing }
+            if (fresh.isEmpty()) return
+            val start = items.size
+            items.addAll(fresh)
+            notifyItemRangeInserted(start, fresh.size)
         }
 
         class VH(v: View) : RecyclerView.ViewHolder(v) {
