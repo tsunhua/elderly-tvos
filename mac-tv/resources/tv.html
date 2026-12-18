@@ -737,9 +737,11 @@ function stopMainPlayer(){
 function closePlayer(){ stopMainPlayer(); openView(PREV_VIEW || 'home'); }
 function toggleMainPlay(){
   if(isYtActive()){
-    const f=$('#ytFrame');
-    if(f && f.contentWindow){
-      f.contentWindow.postMessage({__kuwanYt:true, action:'toggle'}, '*');
+    if(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.kuwanApp){
+      window.webkit.messageHandlers.kuwanApp.postMessage('clickCenter');
+    } else {
+      const f=$('#ytFrame');
+      if(f && f.contentWindow) f.contentWindow.postMessage({__kuwanYt:true, action:'toggle'}, '*');
     }
     armPlayerHud();
     return;
@@ -798,9 +800,13 @@ function handleMouse(m){
     cur.style.display='none';
     const el=document.elementFromPoint(cx,cy);
     cur.style.display='block';
-    if(el && el.id==='ytFrame' && el.contentWindow){
-      const r=el.getBoundingClientRect();
-      el.contentWindow.postMessage({__kuwanYt:true, action:'click', x:cx-r.left, y:cy-r.top}, '*');
+    if(el && el.id==='ytFrame'){
+      if(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.kuwanApp){
+        window.webkit.messageHandlers.kuwanApp.postMessage({action:'click', x:cx, y:cy});
+      } else if(el.contentWindow){
+        const r=el.getBoundingClientRect();
+        el.contentWindow.postMessage({__kuwanYt:true, action:'click', x:cx-r.left, y:cy-r.top}, '*');
+      }
     } else if(el){
       el.click();
     }

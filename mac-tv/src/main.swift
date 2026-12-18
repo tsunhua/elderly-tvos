@@ -157,19 +157,59 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMe
         window.toggleFullScreen(nil)
     }
 
+    func performNativeClick(x: CGFloat, yFromTop: CGFloat) {
+        NSApp.activate(ignoringOtherApps: true)
+        window.makeKeyAndOrderFront(nil)
+        let h = webView.bounds.height
+        let pt = NSPoint(x: x, y: max(1, h - yFromTop))
+        let ts = ProcessInfo.processInfo.systemUptime
+        if let move = NSEvent.mouseEvent(
+            with: .mouseMoved, location: pt, modifierFlags: [],
+            timestamp: ts, windowNumber: window.windowNumber,
+            context: nil, eventNumber: 0, clickCount: 0, pressure: 0
+        ) {
+            window.sendEvent(move)
+        }
+        if let down = NSEvent.mouseEvent(
+            with: .leftMouseDown, location: pt, modifierFlags: [],
+            timestamp: ts + 0.01, windowNumber: window.windowNumber,
+            context: nil, eventNumber: 1, clickCount: 1, pressure: 1.0
+        ) {
+            window.sendEvent(down)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) {
+            let ts2 = ProcessInfo.processInfo.systemUptime
+            if let up = NSEvent.mouseEvent(
+                with: .leftMouseUp, location: pt, modifierFlags: [],
+                timestamp: ts2, windowNumber: self.window.windowNumber,
+                context: nil, eventNumber: 1, clickCount: 1, pressure: 0.0
+            ) {
+                self.window.sendEvent(up)
+            }
+        }
+    }
+
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         if message.name == "kuwanLogin", let site = message.body as? String {
             openLoginWindow(site: site)
-        } else if message.name == "kuwanApp", let action = message.body as? String {
-            let isFull = window.styleMask.contains(.fullScreen)
-            if action == "toggleFullScreen" {
-                NSApp.activate(ignoringOtherApps: true)
-                window.toggleFullScreen(nil)
-            } else if action == "enterFullScreen", !isFull {
-                NSApp.activate(ignoringOtherApps: true)
-                window.toggleFullScreen(nil)
-            } else if action == "exitFullScreen", isFull {
-                window.toggleFullScreen(nil)
+        } else if message.name == "kuwanApp" {
+            if let action = message.body as? String {
+                let isFull = window.styleMask.contains(.fullScreen)
+                if action == "toggleFullScreen" {
+                    NSApp.activate(ignoringOtherApps: true)
+                    window.toggleFullScreen(nil)
+                } else if action == "enterFullScreen", !isFull {
+                    NSApp.activate(ignoringOtherApps: true)
+                    window.toggleFullScreen(nil)
+                } else if action == "exitFullScreen", isFull {
+                    window.toggleFullScreen(nil)
+                } else if action == "clickCenter" {
+                    performNativeClick(x: webView.bounds.midX, yFromTop: webView.bounds.midY)
+                }
+            } else if let dict = message.body as? [String: Any],
+                      let action = dict["action"] as? String, action == "click",
+                      let x = dict["x"] as? Double, let y = dict["y"] as? Double {
+                performNativeClick(x: CGFloat(x), yFromTop: CGFloat(y))
             }
         }
     }
