@@ -135,6 +135,7 @@ class LiveActivity : BaseTvActivity() {
 
     private fun renderGroups() {
         groupBar.removeAllViews()
+        var selectedView: View? = null
         for ((idx, g) in groups.withIndex()) {
             val chip = TextView(this).apply {
                 text = g
@@ -142,8 +143,10 @@ class LiveActivity : BaseTvActivity() {
                 setTextColor(0xFFF7F8FA.toInt())
                 setBackgroundResource(R.drawable.bg_button)
                 isFocusable = true
+                isFocusableInTouchMode = true
                 isClickable = true
                 isSelected = idx == currentGroupIdx
+                nextFocusDownId = R.id.rvChannels
                 setPadding(24, 10, 24, 10)
                 val lp = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -151,10 +154,15 @@ class LiveActivity : BaseTvActivity() {
                 )
                 lp.marginEnd = 10
                 layoutParams = lp
-                setOnClickListener { selectGroup(idx) }
+                setOnClickListener {
+                    selectGroup(idx)
+                    rvChannels.post { rvChannels.getChildAt(0)?.requestFocus() }
+                }
             }
+            if (idx == currentGroupIdx) selectedView = chip
             groupBar.addView(chip)
         }
+        if (currentFocus == null) selectedView?.requestFocus()
     }
 
     private fun selectGroup(idx: Int) {
@@ -167,12 +175,14 @@ class LiveActivity : BaseTvActivity() {
     }
 
     @OptIn(UnstableApi::class)
-    private fun playChannel(ch: LiveChannel) {
+    private fun playChannel(ch: LiveChannel, urlIndex: Int = 0) {
+        val urls = listOf(ch.url) + ch.backupUrls
+        val activeUrl = urls.getOrNull(urlIndex) ?: ch.url
         currentChannel = ch
         RemoteBus.currentTitle = ch.name
         adapter.submit(currentList, ch.url)
         showOsd("${ch.group} · ${ch.name}")
-        tvStatus.text = "正在載入 ${ch.name}…"
+        tvStatus.text = if (urlIndex == 0) "正在載入 ${ch.name}…" else "切換備用源 ${ch.name}…"
         tvStatus.visibility = View.VISIBLE
 
         releasePlayer()
@@ -201,14 +211,18 @@ class LiveActivity : BaseTvActivity() {
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                tvStatus.text = "無法播放 ${ch.name}（${error.errorCodeName}）\n按上下鍵切換其他頻道"
-                tvStatus.visibility = View.VISIBLE
+                if (urlIndex + 1 < urls.size) {
+                    playChannel(ch, urlIndex + 1)
+                } else {
+                    tvStatus.text = "無法播放 ${ch.name}（${error.errorCodeName}）\n按上下鍵切換其他頻道"
+                    tvStatus.visibility = View.VISIBLE
+                }
             }
         })
 
         player = exo
         playerView.player = exo
-        exo.setMediaItem(MediaItem.fromUri(ch.url))
+        exo.setMediaItem(MediaItem.fromUri(activeUrl))
         exo.prepare()
         exo.playWhenReady = true
     }

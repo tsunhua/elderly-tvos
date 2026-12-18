@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import com.elderlytv.App
 import com.elderlytv.R
@@ -27,6 +28,7 @@ class MainActivity : BaseTvActivity() {
     private lateinit var tvCustomCount: TextView
     private lateinit var ivQr: ImageView
     private lateinit var tvRemoteUrl: TextView
+    private lateinit var appDock: LinearLayout
 
     private val handler = Handler(Looper.getMainLooper())
     private var lastQrUrl = ""
@@ -50,6 +52,7 @@ class MainActivity : BaseTvActivity() {
         tvCustomCount = findViewById(R.id.tvCustomCount)
         ivQr = findViewById(R.id.ivQr)
         tvRemoteUrl = findViewById(R.id.tvRemoteUrl)
+        appDock = findViewById(R.id.appDock)
 
         findViewById<android.view.View>(R.id.cardLive).setOnClickListener {
             startActivity(Intent(this, LiveActivity::class.java))
@@ -69,15 +72,49 @@ class MainActivity : BaseTvActivity() {
             }
         }
 
+        populateAppDock()
         findViewById<android.view.View>(R.id.cardLive).requestFocus()
+    }
 
-        // Background initial refresh if no cached channels yet
-        val store = App.instance.configStore
-        if (store.getAllChannels().isEmpty()) {
-            Thread {
-                store.refreshRemoteChannels()
-                runOnUiThread { updateCounts() }
-            }.start()
+    private fun populateAppDock() {
+        appDock.removeAllViews()
+        val knownApps = listOf(
+            "com.ktcp.video" to "騰訊視頻",
+            "com.cibn.tv" to "優酷視頻",
+            "com.youku.tv" to "優酷視頻",
+            "com.dangbei.dbmusic" to "當貝音樂",
+            "org.xbmc.kodi" to "Kodi",
+            "com.dangbeimarket" to "當貝市場",
+            "com.dangbei.zhushou" to "當貝助手"
+        )
+        val pm = packageManager
+        val addedLabels = mutableSetOf<String>()
+        for ((pkg, label) in knownApps) {
+            if (label in addedLabels) continue
+            val launch = pm.getLaunchIntentForPackage(pkg) ?: pm.getLeanbackLaunchIntentForPackage(pkg) ?: continue
+            addedLabels.add(label)
+            val btn = TextView(this).apply {
+                text = label
+                textSize = 18f
+                setTextColor(0xFFF7F8FA.toInt())
+                setBackgroundResource(R.drawable.bg_button)
+                isFocusable = true
+                isClickable = true
+                setPadding(28, 12, 28, 12)
+                val lp = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                lp.marginEnd = 12
+                layoutParams = lp
+                setOnClickListener {
+                    try {
+                        startActivity(launch)
+                    } catch (_: Exception) {
+                    }
+                }
+            }
+            appDock.addView(btn)
         }
     }
 

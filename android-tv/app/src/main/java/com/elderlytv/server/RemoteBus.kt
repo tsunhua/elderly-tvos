@@ -6,6 +6,7 @@ import com.elderlytv.data.LiveChannel
 
 sealed class RemoteEvent {
     data class Command(val cmd: String) : RemoteEvent()
+    data class Mouse(val dx: Float = 0f, val dy: Float = 0f, val btn: Int = 0, val scroll: Int = 0) : RemoteEvent()
     data class PlayChannel(val channel: LiveChannel) : RemoteEvent()
     data class PlayBili(val bvid: String, val title: String, val cid: Long = 0L) : RemoteEvent()
     data class PlayDirectUrl(val url: String, val title: String, val referer: String = "") : RemoteEvent()

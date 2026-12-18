@@ -3,8 +3,12 @@ package com.elderlytv
 import android.app.Application
 import com.elderlytv.data.BiliApi
 import com.elderlytv.data.ConfigStore
+import com.elderlytv.data.TlsCompat
+import com.elderlytv.server.RemoteBus
+import com.elderlytv.server.RemoteEvent
 import com.elderlytv.server.RemoteServer
 import okhttp3.OkHttpClient
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 class App : Application() {
@@ -18,23 +22,38 @@ class App : Application() {
     lateinit var remoteServer: RemoteServer
         private set
 
+    private val scheduler = Executors.newSingleThreadScheduledExecutor()
+
     override fun onCreate() {
         super.onCreate()
         instance = this
 
-        httpClient = OkHttpClient.Builder()
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(15, TimeUnit.SECONDS)
-            .followRedirects(true)
-            .build()
+        httpClient = TlsCompat.apply(
+            OkHttpClient.Builder()
+                .connectTimeout(12, TimeUnit.SECONDS)
+                .readTimeout(20, TimeUnit.SECONDS)
+                .followRedirects(true)
+        ).build()
 
         configStore = ConfigStore(this, httpClient)
         biliApi = BiliApi()
         remoteServer = RemoteServer(this, configStore, biliApi)
         remoteServer.start()
+
+        // Periodic auto-refresh of live channels (on boot if stale, then every 12 hours)
+        scheduler.scheduleWithFixedDelay({
+            try {
+                if (configStore.isRefreshStale()) {
+                    configStore.refreshRemoteChannels()
+                    RemoteBus.post(RemoteEvent.ConfigUpdated)
+                }
+            } catch (_: Exception) {
+            }
+        }, 3, 60 * 60 * 12, TimeUnit.SECONDS)
     }
 
     override fun onTerminate() {
+        scheduler.shutdownNow()
         remoteServer.stop()
         super.onTerminate()
     }

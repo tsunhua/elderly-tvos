@@ -28,11 +28,12 @@ class BiliApi {
 
     private val cookieStore = ConcurrentHashMap<String, MutableList<Cookie>>()
 
-    private val client: OkHttpClient = OkHttpClient.Builder()
-        .connectTimeout(8, TimeUnit.SECONDS)
-        .readTimeout(12, TimeUnit.SECONDS)
-        .followRedirects(true)
-        .cookieJar(object : CookieJar {
+    private val client: OkHttpClient = TlsCompat.apply(
+        OkHttpClient.Builder()
+            .connectTimeout(8, TimeUnit.SECONDS)
+            .readTimeout(12, TimeUnit.SECONDS)
+            .followRedirects(true)
+            .cookieJar(object : CookieJar {
             override fun saveFromResponse(url: HttpUrl, cookies: List<Cookie>) {
                 val list = cookieStore.getOrPut(url.host) { mutableListOf() }
                 synchronized(list) {
@@ -53,7 +54,7 @@ class BiliApi {
                 return out
             }
         })
-        .build()
+    ).build()
 
     @Volatile
     private var lastWarmup: Long = 0L

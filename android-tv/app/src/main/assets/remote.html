@@ -21,9 +21,11 @@ body{padding:max(12px,env(safe-area-inset-top)) 14px max(28px,env(safe-area-inse
 .top h1{margin:0;font-size:22px;flex:1}
 #now{font-size:14px;color:var(--muted);font-weight:600}
 
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#141b31;border:2px solid var(--border);border-radius:18px;padding:4px;margin-bottom:14px;position:sticky;top:6px;z-index:10}
-.tabs button{all:unset;text-align:center;padding:12px 4px;border-radius:14px;font-size:16px;font-weight:800;color:#b9c6e8;cursor:pointer}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;background:#141b31;border:2px solid var(--border);border-radius:18px;padding:4px;margin-bottom:14px;position:sticky;top:6px;z-index:10}
+.tabs button{all:unset;text-align:center;padding:11px 2px;border-radius:14px;font-size:15px;font-weight:800;color:#b9c6e8;cursor:pointer}
 .tabs button.on{background:var(--nav);color:#fff}
+#pad{position:relative;height:min(42vh,340px);border-radius:24px;background:linear-gradient(160deg,#1b2545,#121a30);border:3px solid #2c3963;touch-action:none;display:flex;align-items:center;justify-content:center;text-align:center;color:#9fb0d8;font-size:17px;line-height:1.7;font-weight:700;user-select:none}
+#pad.act{border-color:#5b8cff}#pad b{color:#fff}
 
 .pane{display:none}.pane.on{display:block}
 h2{font-size:15px;color:var(--muted);margin:16px 4px 8px;font-weight:700}
@@ -80,8 +82,27 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
 
 <div class="tabs">
   <button id="t-rc" class="on" onclick="tab('rc')">遙控器</button>
+  <button id="t-tp" onclick="tab('tp')">觸控板</button>
   <button id="t-live" onclick="tab('live')">直播源</button>
-  <button id="t-bili" onclick="tab('bili')">B站 / 影片</button>
+  <button id="t-bili" onclick="tab('bili')">B站/影片</button>
+</div>
+
+<!-- 1.5 觸控板 -->
+<div id="p-tp" class="pane">
+  <div id="pad"><div>手指在這裡滑動 ＝ <b>移動電視鼠標</b><br>輕點一下 ＝ <b>點擊</b><br>兩指上下滑 ＝ <b>翻頁</b></div></div>
+  <div class="g2 mt">
+    <button class="btn play" onclick="mc('b=1')">點一下</button>
+    <button class="btn aux" onclick="mc('b=3')">右鍵 / 返回</button>
+  </div>
+  <div class="g2 mt">
+    <button class="btn aux" onclick="mc('s=-3')">▲ 往上翻</button>
+    <button class="btn aux" onclick="mc('s=3')">▼ 往下翻</button>
+  </div>
+  <div class="g3 mt">
+    <button class="btn nav" onclick="cmd('back')">返回</button>
+    <button class="btn vol" onclick="cmd('vol_down')">🔉 聲音小</button>
+    <button class="btn vol" onclick="cmd('vol_up')">🔊 聲音大</button>
+  </div>
 </div>
 
 <!-- 1. 遙控器 -->
@@ -210,12 +231,51 @@ function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clea
 function esc(s){return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 function tab(name){
-  ['rc','live','bili'].forEach(k=>{
+  ['rc','tp','live','bili'].forEach(k=>{
     $('#t-'+k).classList.toggle('on',k===name);
     $('#p-'+k).classList.toggle('on',k===name);
   });
-  if(name!=='rc') loadConfig();
+  if(name==='live'||name==='bili') loadConfig();
 }
+
+function mc(qs){ fetch('/api/mouse?'+qs).catch(()=>{}); }
+(function initTouchpad(){
+  const pad = $('#pad');
+  let lx=0, ly=0, sx=0, sy=0, moved=false, fingers=0, dx=0, dy=0, timer=null;
+  function flush(){
+    timer=null;
+    if(Math.abs(dx)>=1 || Math.abs(dy)>=1){
+      mc('dx='+Math.round(dx)+'&dy='+Math.round(dy));
+      dx=0; dy=0;
+    }
+  }
+  pad.addEventListener('touchstart', e=>{
+    e.preventDefault();
+    pad.classList.add('act');
+    fingers = e.touches.length;
+    const t = e.touches[0];
+    lx = sx = t.clientX; ly = sy = t.clientY;
+    moved = false;
+  }, {passive:false});
+  pad.addEventListener('touchmove', e=>{
+    e.preventDefault();
+    const t = e.touches[0];
+    const mx = t.clientX - lx, my = t.clientY - ly;
+    lx = t.clientX; ly = t.clientY;
+    if(Math.hypot(t.clientX-sx, t.clientY-sy) > 8) moved = true;
+    if(e.touches.length >= 2){
+      if(Math.abs(my) > 12) mc('s=' + (my > 0 ? 3 : -3));
+    }else{
+      dx += mx * 1.6; dy += my * 1.6;
+      if(!timer) timer = setTimeout(flush, 35);
+    }
+  }, {passive:false});
+  pad.addEventListener('touchend', e=>{
+    e.preventDefault();
+    pad.classList.remove('act');
+    if(e.touches.length===0 && !moved && fingers===1) mc('b=1');
+  }, {passive:false});
+})();
 
 async function api(url, data){
   const opt = data ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)} : {};

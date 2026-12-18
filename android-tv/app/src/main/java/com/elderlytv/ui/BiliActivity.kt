@@ -111,21 +111,27 @@ class BiliActivity : BaseTvActivity() {
 
     private fun renderCatBar() {
         catBar.removeAllViews()
-        addChip("⭐ 我的收藏", "__custom__") { selectCustomTab() }
+        var selectedChip: View? = null
+        val c0 = addChip("⭐ 我的收藏", "__custom__") { selectCustomTab() }
+        if (selectedCatId == "__custom__") selectedChip = c0
         for (cat in categories) {
-            addChip(cat.name, cat.id) { selectCategory(cat) }
+            val c = addChip(cat.name, cat.id) { selectCategory(cat) }
+            if (selectedCatId == cat.id) selectedChip = c
         }
+        selectedChip?.requestFocus()
     }
 
-    private fun addChip(label: String, id: String, onClick: () -> Unit) {
+    private fun addChip(label: String, id: String, onClick: () -> Unit): TextView {
         val tv = TextView(this).apply {
             text = label
             textSize = 18f
             setTextColor(0xFFF7F8FA.toInt())
             setBackgroundResource(R.drawable.bg_button)
             isFocusable = true
+            isFocusableInTouchMode = true
             isClickable = true
             isSelected = id == selectedCatId
+            nextFocusDownId = R.id.rvVideos
             setPadding(28, 12, 28, 12)
             val lp = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -136,6 +142,7 @@ class BiliActivity : BaseTvActivity() {
             setOnClickListener { onClick() }
         }
         catBar.addView(tv)
+        return tv
     }
 
     private fun selectCustomTab() {

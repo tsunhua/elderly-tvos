@@ -10,6 +10,24 @@ import java.util.UUID
 
 class ConfigStore(private val context: Context, private val http: OkHttpClient) {
 
+    companion object {
+        private const val GH_PROXY = "https://gh-proxy.com/https://raw.githubusercontent.com/"
+        private const val IPTV_ORG = "https://iptv-org.github.io/iptv/"
+        private const val REFRESH_INTERVAL_MS = 12L * 60 * 60 * 1000L // 12 hours
+
+        private val BLOCK_REGEX = Regex(
+            "cctv|cetv|央视|央視|中央电视|中央電視|中国教育电视台",
+            RegexOption.IGNORE_CASE
+        )
+        private val SHOP_REGEX = Regex(
+            "购物|購物|shop|qvc|gstv|tvsn|ショッピング|ショップ|ジャパネット|쇼핑|홈쇼핑|home\\s*mall|剁手",
+            RegexOption.IGNORE_CASE
+        )
+        private val BRACKET_REGEX = Regex("""\s*[\(\[].*?[\)\]]""")
+        private val NORM_REGEX = Regex("""[\s\-_]|高清|超清|标清|標清|HD|频道|頻道""", RegexOption.IGNORE_CASE)
+        private val CJK_REGEX = Regex("""[\u4e00-\u9fff]""")
+    }
+
     private val configFile = File(context.filesDir, "config.json")
     private val channelsFile = File(context.filesDir, "channels_cache.json")
 
@@ -20,17 +38,18 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
     private var biliCategories: MutableList<BiliCategory> = mutableListOf()
     private var customVideos: MutableList<CustomVideo> = mutableListOf()
     private var cachedRemoteChannels: MutableList<LiveChannel> = mutableListOf()
+    private var lastRefreshTime: Long = 0L
 
     init {
         load()
     }
 
     private fun defaultBiliCategories(): MutableList<BiliCategory> = mutableListOf(
+        BiliCategory("news", "時事新聞", "时事 新闻 国际 深度 解读"),
         BiliCategory("opera", "戲曲潮劇", "潮剧 戏曲 精选"),
         BiliCategory("movie", "經典電影", "经典电影 完整版 高清"),
         BiliCategory("drama", "電視劇", "经典电视剧 全集 国产剧"),
         BiliCategory("doc", "紀錄片", "央视 纪录片 自然 历史"),
-        BiliCategory("news", "時事新聞", "时事 新闻 国际 深度 解读"),
         BiliCategory("food", "家常美食", "家常菜 美食 做法"),
         BiliCategory("music", "經典老歌", "经典老歌 怀旧 金曲"),
         BiliCategory("health", "養生太極", "中老年 养生 八段锦 太极"),
@@ -39,12 +58,11 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
     )
 
     private fun defaultLiveSources(): MutableList<LiveSource> = mutableListOf(
-        LiveSource(
-            id = "iptv-cn",
-            name = "開源中文直播源 (iptv-org)",
-            url = "https://iptv-org.github.io/iptv/languages/zho.m3u",
-            enabled = true
-        )
+        LiveSource("yang-gather", "中文精選 (YanG Gather)", "${GH_PROXY}YanG-1989/m3u/main/Gather.m3u", true),
+        LiveSource("aptv-cn", "中文直播 (APTV)", "${GH_PROXY}Kimentanm/aptv/master/m3u/iptv.m3u", true),
+        LiveSource("iptv-cn", "中國大陸 (iptv-org)", "${IPTV_ORG}countries/cn.m3u", true),
+        LiveSource("iptv-hk", "香港頻道 (iptv-org)", "${IPTV_ORG}countries/hk.m3u", true),
+        LiveSource("iptv-tw", "台灣頻道 (iptv-org)", "${IPTV_ORG}countries/tw.m3u", true)
     )
 
     private fun load() = synchronized(lock) {
@@ -52,6 +70,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
             try {
                 val root = JSONObject(configFile.readText(Charsets.UTF_8))
                 customChannelsText = root.optString("customChannelsText", "")
+                lastRefreshTime = root.optLong("lastRefreshTime", 0L)
 
                 liveSources.clear()
                 val sArr = root.optJSONArray("liveSources")
@@ -67,6 +86,13 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                             )
                         )
                     }
+                }
+                // Upgrade legacy single default source to the curated multi-source list
+                if (liveSources.size == 1 && liveSources[0].id == "iptv-cn" &&
+                    liveSources[0].url.contains("languages/zho.m3u")
+                ) {
+                    liveSources = defaultLiveSources()
+                    saveLocked()
                 }
 
                 biliCategories.clear()
@@ -119,13 +145,21 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                 cachedRemoteChannels.clear()
                 for (i in 0 until arr.length()) {
                     val o = arr.getJSONObject(i)
+                    val backups = mutableListOf<String>()
+                    val bArr = o.optJSONArray("backupUrls")
+                    if (bArr != null) {
+                        for (j in 0 until bArr.length()) {
+                            bArr.optString(j).takeIf { it.isNotBlank() }?.let { backups.add(it) }
+                        }
+                    }
                     cachedRemoteChannels.add(
                         LiveChannel(
                             name = o.optString("name"),
-                            group = o.optString("group", "直播"),
+                            group = o.optString("group", "綜合頻道"),
                             url = o.optString("url"),
                             referer = o.optString("referer", ""),
-                            custom = false
+                            custom = false,
+                            backupUrls = backups
                         )
                     )
                 }
@@ -137,6 +171,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
     private fun saveLocked() {
         val root = JSONObject()
         root.put("customChannelsText", customChannelsText)
+        root.put("lastRefreshTime", lastRefreshTime)
 
         val sArr = JSONArray()
         for (s in liveSources) {
@@ -183,6 +218,9 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                 put("group", ch.group)
                 put("url", ch.url)
                 put("referer", ch.referer)
+                if (ch.backupUrls.isNotEmpty()) {
+                    put("backupUrls", JSONArray(ch.backupUrls))
+                }
             })
         }
         channelsFile.writeText(arr.toString(), Charsets.UTF_8)
@@ -223,9 +261,73 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
         custom + cachedRemoteChannels
     }
 
+    fun isRefreshStale(): Boolean = synchronized(lock) {
+        cachedRemoteChannels.isEmpty() || (System.currentTimeMillis() - lastRefreshTime) >= REFRESH_INTERVAL_MS
+    }
+
+    private fun classifyGroup(rawGroup: String, name: String): String {
+        val s = "$rawGroup $name".lowercase()
+        return when {
+            listOf("广东", "廣東", "珠江", "南方", "广州", "廣州", "深圳", "汕头", "汕頭", "潮州", "guangdong", "guangzhou", "shenzhen").any { it in s } -> "廣東頻道"
+            "卫视" in s || "衛視" in s -> "衛視頻道"
+            listOf("港", "澳", "台", "凤凰", "鳳凰", "翡翠", "明珠", "中天", "东森", "東森", "tvb", "hk", "tw").any { it in s } -> "港澳台"
+            listOf("电影", "電影", "影院", "剧场", "劇場", "movie", "cinema").any { it in s } -> "電影頻道"
+            listOf("少儿", "少兒", "卡通", "动画", "動畫", "动漫", "動漫", "kids", "anim").any { it in s } -> "少兒頻道"
+            listOf("体育", "體育", "sport").any { it in s } -> "體育頻道"
+            else -> "綜合頻道"
+        }
+    }
+
+    private fun groupRank(group: String): Int = when (group) {
+        "廣東頻道" -> 0
+        "衛視頻道" -> 1
+        "港澳台" -> 2
+        "電影頻道" -> 3
+        "少兒頻道" -> 4
+        "體育頻道" -> 5
+        "綜合頻道" -> 6
+        else -> 7
+    }
+
+    private val probeClient: OkHttpClient by lazy {
+        TlsCompat.apply(
+            OkHttpClient.Builder()
+                .connectTimeout(4, java.util.concurrent.TimeUnit.SECONDS)
+                .readTimeout(4, java.util.concurrent.TimeUnit.SECONDS)
+                .followRedirects(true)
+        ).build()
+    }
+
+    private fun isStreamAlive(url: String, referer: String): Boolean {
+        return try {
+            val req = Request.Builder()
+                .url(url)
+                .header("User-Agent", "Mozilla/5.0 (Linux; Android TV) ElderlyTV/1.0")
+                .apply { if (referer.isNotBlank()) header("Referer", referer) }
+                .build()
+            probeClient.newCall(req).execute().use { resp ->
+                if (!resp.isSuccessful) return false
+                val ct = resp.header("Content-Type").orEmpty().lowercase()
+                if (ct.contains("mpegurl") || ct.contains("video/") || ct.contains("octet-stream") || url.contains(".m3u8", true)) {
+                    val buf = ByteArray(1024)
+                    val n = resp.body?.byteStream()?.read(buf) ?: 0
+                    if (n <= 0) return false
+                    if (url.contains(".m3u8", true) || ct.contains("mpegurl") || ct.contains("text/")) {
+                        val head = String(buf, 0, n, Charsets.UTF_8).trimStart()
+                        return head.startsWith("#EXTM3U")
+                    }
+                    return true
+                }
+                false
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     fun refreshRemoteChannels(): Pair<Int, String> {
         val sources = getLiveSources().filter { it.enabled && it.url.isNotBlank() }
-        val fetched = mutableListOf<LiveChannel>()
+        val candidates = LinkedHashMap<String, MutableList<LiveChannel>>()
         val errors = mutableListOf<String>()
 
         for (src in sources) {
@@ -240,7 +342,21 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                     } else {
                         val body = resp.body?.string().orEmpty()
                         val list = PlaylistParser.parse(body, defaultGroup = src.name, isCustom = false)
-                        fetched.addAll(list)
+                        for (ch in list) {
+                            if (ch.url.contains("[")) continue
+                            if (ch.group.contains("付费") || ch.group.contains("付費") || ch.group.contains("更新")) continue
+                            if (SHOP_REGEX.containsMatchIn(ch.name) || SHOP_REGEX.containsMatchIn(ch.group)) continue
+                            if (BLOCK_REGEX.containsMatchIn(ch.name) || BLOCK_REGEX.containsMatchIn(ch.group)) continue
+
+                            val cleanName = BRACKET_REGEX.replace(ch.name, "").trim()
+                            if (cleanName.isEmpty()) continue
+                            val key = NORM_REGEX.replace(cleanName, "").uppercase().ifEmpty { cleanName }
+                            val grp = classifyGroup(ch.group, cleanName)
+                            val bucket = candidates.getOrPut(key) { mutableListOf() }
+                            if (bucket.size < 3 && bucket.none { it.url == ch.url }) {
+                                bucket.add(ch.copy(name = cleanName, group = grp))
+                            }
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -248,19 +364,53 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
             }
         }
 
+        // Probe candidates in parallel so dead/403/404 streams are filtered out (just like update_live.py)
+        val pool = java.util.concurrent.Executors.newFixedThreadPool(12)
+        val futures = candidates.values.map { bucket ->
+            pool.submit(java.util.concurrent.Callable {
+                val working = mutableListOf<LiveChannel>()
+                for (c in bucket) {
+                    if (isStreamAlive(c.url, c.referer)) {
+                        working.add(c)
+                        if (working.size >= 2) break
+                    }
+                }
+                if (working.isEmpty()) null
+                else working[0].copy(backupUrls = working.drop(1).map { it.url })
+            })
+        }
+        val aliveList = mutableListOf<LiveChannel>()
+        for (f in futures) {
+            try {
+                f.get()?.let { aliveList.add(it) }
+            } catch (_: Exception) {
+            }
+        }
+        pool.shutdown()
+
+        val sorted = aliveList.sortedWith(
+            compareBy<LiveChannel>(
+                { groupRank(it.group) },
+                { if (CJK_REGEX.containsMatchIn(it.name)) 0 else 1 },
+                { it.name }
+            )
+        )
+
         synchronized(lock) {
-            if (fetched.isNotEmpty() || sources.isEmpty()) {
+            if (sorted.size >= 5 || sources.isEmpty() || cachedRemoteChannels.isEmpty()) {
                 cachedRemoteChannels.clear()
-                cachedRemoteChannels.addAll(fetched)
+                cachedRemoteChannels.addAll(sorted)
+                lastRefreshTime = System.currentTimeMillis()
                 saveChannelsCacheLocked()
+                saveLocked()
             }
         }
 
         val total = getAllChannels().size
         val msg = if (errors.isEmpty()) {
-            "已載入 $total 個頻道"
+            "已測速過濾並載入 $total 個可播頻道"
         } else {
-            "已載入 $total 個頻道（部分來源失敗：${errors.joinToString("; ")}）"
+            "已載入 $total 個可播頻道（部分來源失敗：${errors.joinToString("; ")}）"
         }
         return total to msg
     }
@@ -297,6 +447,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
     fun exportConfigJson(): JSONObject = synchronized(lock) {
         JSONObject().apply {
             put("customChannelsText", customChannelsText)
+            put("lastRefreshTime", lastRefreshTime)
             put("liveSources", JSONArray().apply {
                 liveSources.forEach { s ->
                     put(JSONObject().apply {

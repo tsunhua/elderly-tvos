@@ -1,7 +1,17 @@
 package com.elderlytv.ui
 
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.appcompat.app.AppCompatActivity
 import com.elderlytv.data.LiveChannel
 import com.elderlytv.server.RemoteBus
@@ -13,18 +23,26 @@ abstract class BaseTvActivity : AppCompatActivity(), RemoteListener {
     abstract val screenName: String
     open val screenTitle: String get() = "極簡電視"
 
+    private var cursorView: View? = null
+    private var cursorX = -1f
+    private var cursorY = -1f
+    private val cursorHandler = Handler(Looper.getMainLooper())
+    private val hideCursorRunnable = Runnable { cursorView?.visibility = View.GONE }
+
     override fun onResume() {
         super.onResume()
         RemoteBus.attach(this, screenName, screenTitle)
     }
 
     override fun onPause() {
+        cursorHandler.removeCallbacks(hideCursorRunnable)
         RemoteBus.detach(this)
         super.onPause()
     }
 
     override fun onRemoteEvent(event: RemoteEvent) {
         when (event) {
+            is RemoteEvent.Mouse -> handleMouseEvent(event)
             is RemoteEvent.PlayChannel -> openLiveChannel(event.channel)
             is RemoteEvent.PlayBili -> openBiliPlayer(event.bvid, event.title, event.cid)
             is RemoteEvent.PlayDirectUrl -> openUrlPlayer(event.url, event.title, event.referer)
@@ -35,6 +53,73 @@ abstract class BaseTvActivity : AppCompatActivity(), RemoteListener {
                     handleDefaultCommand(event.cmd)
                 }
             }
+        }
+    }
+
+    private fun ensureCursor(): View {
+        cursorView?.let { return it }
+        val root = window.decorView as ViewGroup
+        val size = (28 * resources.displayMetrics.density).toInt()
+        val dot = View(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(0xEEFFFFFF.toInt())
+                setStroke((3 * resources.displayMetrics.density).toInt(), Color.parseColor("#F6D379"))
+            }
+            visibility = View.GONE
+            isClickable = false
+            isFocusable = false
+        }
+        val lp = FrameLayout.LayoutParams(size, size, Gravity.TOP or Gravity.START)
+        root.addView(dot, lp)
+        cursorView = dot
+        if (cursorX < 0f || cursorY < 0f) {
+            cursorX = root.width / 2f
+            cursorY = root.height / 2f
+        }
+        return dot
+    }
+
+    private fun handleMouseEvent(e: RemoteEvent.Mouse) {
+        val root = window.decorView as ViewGroup
+        val w = root.width.coerceAtLeast(1).toFloat()
+        val h = root.height.coerceAtLeast(1).toFloat()
+        val dot = ensureCursor()
+
+        if (cursorX < 0f || cursorY < 0f) {
+            cursorX = w / 2f
+            cursorY = h / 2f
+        }
+        if (e.dx != 0f || e.dy != 0f) {
+            cursorX = (cursorX + e.dx * 1.8f).coerceIn(0f, w - 1f)
+            cursorY = (cursorY + e.dy * 1.8f).coerceIn(0f, h - 1f)
+        }
+
+        dot.translationX = cursorX - dot.width / 2f
+        dot.translationY = cursorY - dot.height / 2f
+        dot.visibility = View.VISIBLE
+        cursorHandler.removeCallbacks(hideCursorRunnable)
+        cursorHandler.postDelayed(hideCursorRunnable, 6000)
+
+        when (e.btn) {
+            1 -> {
+                val now = SystemClock.uptimeMillis()
+                val down = MotionEvent.obtain(now, now, MotionEvent.ACTION_DOWN, cursorX, cursorY, 0)
+                val up = MotionEvent.obtain(now, now + 40, MotionEvent.ACTION_UP, cursorX, cursorY, 0)
+                root.dispatchTouchEvent(down)
+                root.dispatchTouchEvent(up)
+                down.recycle()
+                up.recycle()
+            }
+            3 -> {
+                if (!onCustomCommand("back")) handleDefaultCommand("back")
+            }
+        }
+
+        if (e.scroll < 0) {
+            sendKey(KeyEvent.KEYCODE_DPAD_UP)
+        } else if (e.scroll > 0) {
+            sendKey(KeyEvent.KEYCODE_DPAD_DOWN)
         }
     }
 
@@ -73,6 +158,9 @@ abstract class BaseTvActivity : AppCompatActivity(), RemoteListener {
     }
 
     protected fun sendKey(keyCode: Int) {
+        if (currentFocus == null) {
+            window.decorView.requestFocus()
+        }
         dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, keyCode))
         dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, keyCode))
     }

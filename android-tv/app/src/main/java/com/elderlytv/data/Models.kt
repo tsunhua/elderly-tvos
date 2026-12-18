@@ -12,7 +12,8 @@ data class LiveChannel(
     val group: String,
     val url: String,
     val referer: String = "",
-    val custom: Boolean = false
+    val custom: Boolean = false,
+    val backupUrls: List<String> = emptyList()
 )
 
 data class BiliCategory(

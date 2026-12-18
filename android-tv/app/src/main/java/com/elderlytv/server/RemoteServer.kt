@@ -181,6 +181,15 @@ class RemoteServer(
                 sendJson(out, JSONObject().put("ok", true).put("cmd", cmd))
             }
 
+            path == "/api/mouse" -> {
+                val dx = query["dx"]?.toFloatOrNull() ?: 0f
+                val dy = query["dy"]?.toFloatOrNull() ?: 0f
+                val btn = query["b"]?.toIntOrNull() ?: 0
+                val scroll = query["s"]?.toIntOrNull() ?: 0
+                RemoteBus.post(RemoteEvent.Mouse(dx, dy, btn, scroll))
+                sendJson(out, JSONObject().put("ok", true))
+            }
+
             path == "/api/state" -> {
                 val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                 val muted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && am != null) {
