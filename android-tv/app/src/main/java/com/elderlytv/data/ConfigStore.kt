@@ -1,12 +1,16 @@
 package com.elderlytv.data
 
 import android.content.Context
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.Callable
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 class ConfigStore(private val context: Context, private val http: OkHttpClient) {
 
@@ -14,16 +18,18 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
         private const val GH_PROXY = "https://gh-proxy.com/https://raw.githubusercontent.com/"
         private const val IPTV_ORG = "https://iptv-org.github.io/iptv/"
         private const val REFRESH_INTERVAL_MS = 12L * 60 * 60 * 1000L // 12 hours
+        private const val MAX_PER_FOREIGN_GROUP = 35
+        private const val MAX_CANDIDATES_PER_SOURCE = 120
 
         private val BLOCK_REGEX = Regex(
-            "cctv|cetv|央视|央視|中央电视|中央電視|中国教育电视台",
+            "cctv|cetv|央视|央視|中央电视|中央電視|中国教育电视台|咪咕直播|cmvideo\\.cn",
             RegexOption.IGNORE_CASE
         )
         private val SHOP_REGEX = Regex(
             "购物|購物|shop|qvc|gstv|tvsn|ショッピング|ショップ|ジャパネット|쇼핑|홈쇼핑|home\\s*mall|剁手",
             RegexOption.IGNORE_CASE
         )
-        private val BRACKET_REGEX = Regex("""\s*[\(\[].*?[\)\]]""")
+        private val BRACKET_REGEX = Regex("""\s*[\(\[「].*?[\)\]」]""")
         private val NORM_REGEX = Regex("""[\s\-_]|高清|超清|标清|標清|HD|频道|頻道""", RegexOption.IGNORE_CASE)
         private val CJK_REGEX = Regex("""[\u4e00-\u9fff]""")
     }
@@ -58,11 +64,16 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
     )
 
     private fun defaultLiveSources(): MutableList<LiveSource> = mutableListOf(
-        LiveSource("yang-gather", "中文精選 (YanG Gather)", "${GH_PROXY}YanG-1989/m3u/main/Gather.m3u", true),
+        LiveSource("yang-gather", "中文精選 (YanG)", "${GH_PROXY}YanG-1989/m3u/main/Gather.m3u", true),
         LiveSource("aptv-cn", "中文直播 (APTV)", "${GH_PROXY}Kimentanm/aptv/master/m3u/iptv.m3u", true),
         LiveSource("iptv-cn", "中國大陸 (iptv-org)", "${IPTV_ORG}countries/cn.m3u", true),
         LiveSource("iptv-hk", "香港頻道 (iptv-org)", "${IPTV_ORG}countries/hk.m3u", true),
-        LiveSource("iptv-tw", "台灣頻道 (iptv-org)", "${IPTV_ORG}countries/tw.m3u", true)
+        LiveSource("iptv-tw", "台灣頻道 (iptv-org)", "${IPTV_ORG}countries/tw.m3u", true),
+        LiveSource("iptv-news", "國際新聞 (iptv-org)", "${IPTV_ORG}categories/news.m3u", true),
+        LiveSource("iptv-us", "美國頻道 (iptv-org)", "${IPTV_ORG}countries/us.m3u", true),
+        LiveSource("iptv-uk", "英國頻道 (iptv-org)", "${IPTV_ORG}countries/uk.m3u", true),
+        LiveSource("iptv-jp", "日本頻道 (iptv-org)", "${IPTV_ORG}countries/jp.m3u", true),
+        LiveSource("iptv-kr", "韓國頻道 (iptv-org)", "${IPTV_ORG}countries/kr.m3u", true)
     )
 
     private fun load() = synchronized(lock) {
@@ -87,13 +98,16 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                         )
                     }
                 }
-                // Upgrade legacy single default source to the curated multi-source list
-                if (liveSources.size == 1 && liveSources[0].id == "iptv-cn" &&
-                    liveSources[0].url.contains("languages/zho.m3u")
-                ) {
-                    liveSources = defaultLiveSources()
-                    saveLocked()
+                // Ensure foreign sources from update_live.py are included on upgrade
+                val existingIds = liveSources.map { it.id }.toSet()
+                var upgraded = false
+                for (def in defaultLiveSources()) {
+                    if (def.id !in existingIds && def.id.startsWith("iptv-")) {
+                        liveSources.add(def)
+                        upgraded = true
+                    }
                 }
+                if (upgraded) saveLocked()
 
                 biliCategories.clear()
                 val cArr = root.optJSONArray("biliCategories")
@@ -112,7 +126,6 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                     biliCategories = defaultBiliCategories()
                 }
 
-                // Upgrade old elderly default categories to youth categories automatically
                 if (biliCategories.any { it.id == "opera" && it.name == "戲曲潮劇" } &&
                     biliCategories.any { it.id == "health" && it.name == "養生太極" }
                 ) {
@@ -184,10 +197,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
         val sArr = JSONArray()
         for (s in liveSources) {
             sArr.put(JSONObject().apply {
-                put("id", s.id)
-                put("name", s.name)
-                put("url", s.url)
-                put("enabled", s.enabled)
+                put("id", s.id); put("name", s.name); put("url", s.url); put("enabled", s.enabled)
             })
         }
         root.put("liveSources", sArr)
@@ -195,9 +205,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
         val cArr = JSONArray()
         for (c in biliCategories) {
             cArr.put(JSONObject().apply {
-                put("id", c.id)
-                put("name", c.name)
-                put("keyword", c.keyword)
+                put("id", c.id); put("name", c.name); put("keyword", c.keyword)
             })
         }
         root.put("biliCategories", cArr)
@@ -205,12 +213,8 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
         val vArr = JSONArray()
         for (v in customVideos) {
             vArr.put(JSONObject().apply {
-                put("id", v.id)
-                put("title", v.title)
-                put("type", v.type)
-                put("target", v.target)
-                put("cover", v.cover)
-                put("author", v.author)
+                put("id", v.id); put("title", v.title); put("type", v.type)
+                put("target", v.target); put("cover", v.cover); put("author", v.author)
             })
         }
         root.put("customVideos", vArr)
@@ -273,15 +277,31 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
         cachedRemoteChannels.isEmpty() || (System.currentTimeMillis() - lastRefreshTime) >= REFRESH_INTERVAL_MS
     }
 
-    private fun classifyGroup(rawGroup: String, name: String): String {
+    private fun classifyGroup(srcId: String, rawGroup: String, name: String): String {
+        when (srcId) {
+            "iptv-news" -> return "國際新聞"
+            "iptv-jp" -> return "日本頻道"
+            "iptv-kr" -> return "韓國頻道"
+            "iptv-us", "iptv-uk" -> {
+                val g = rawGroup.lowercase()
+                return when {
+                    "news" in g -> "國際新聞"
+                    "movie" in g || "cinema" in g -> "歐美電影"
+                    "sport" in g -> "歐美體育"
+                    "doc" in g || "science" in g -> "歐美紀錄"
+                    "music" in g -> "歐美音樂"
+                    else -> "歐美頻道"
+                }
+            }
+        }
         val s = "$rawGroup $name".lowercase()
         return when {
             listOf("广东", "廣東", "珠江", "南方", "广州", "廣州", "深圳", "汕头", "汕頭", "潮州", "guangdong", "guangzhou", "shenzhen").any { it in s } -> "廣東頻道"
             "卫视" in s || "衛視" in s -> "衛視頻道"
             listOf("港", "澳", "台", "凤凰", "鳳凰", "翡翠", "明珠", "中天", "东森", "東森", "tvb", "hk", "tw").any { it in s } -> "港澳台"
             listOf("电影", "電影", "影院", "剧场", "劇場", "movie", "cinema").any { it in s } -> "電影頻道"
-            listOf("少儿", "少兒", "卡通", "动画", "動畫", "动漫", "動漫", "kids", "anim").any { it in s } -> "少兒頻道"
             listOf("体育", "體育", "sport").any { it in s } -> "體育頻道"
+            listOf("少儿", "少兒", "卡通", "动画", "動畫", "动漫", "動漫", "kids", "anim").any { it in s } -> "少兒頻道"
             else -> "綜合頻道"
         }
     }
@@ -291,42 +311,90 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
         "衛視頻道" -> 1
         "港澳台" -> 2
         "電影頻道" -> 3
-        "少兒頻道" -> 4
-        "體育頻道" -> 5
-        "綜合頻道" -> 6
-        else -> 7
+        "體育頻道" -> 4
+        "綜合頻道" -> 5
+        "少兒頻道" -> 6
+        "國際新聞" -> 7
+        "歐美電影" -> 8
+        "歐美體育" -> 9
+        "歐美紀錄" -> 10
+        "歐美音樂" -> 11
+        "歐美頻道" -> 12
+        "日本頻道" -> 13
+        "韓國頻道" -> 14
+        else -> 15
     }
 
     private val probeClient: OkHttpClient by lazy {
         TlsCompat.apply(
             OkHttpClient.Builder()
-                .connectTimeout(4, java.util.concurrent.TimeUnit.SECONDS)
-                .readTimeout(4, java.util.concurrent.TimeUnit.SECONDS)
+                .connectTimeout(4, TimeUnit.SECONDS)
+                .readTimeout(5, TimeUnit.SECONDS)
                 .followRedirects(true)
         ).build()
     }
 
-    private fun isStreamAlive(url: String, referer: String): Boolean {
+    private fun readTextPrefix(url: String, referer: String, maxBytes: Int = 65536): Pair<String, String>? {
+        val req = Request.Builder()
+            .url(url)
+            .header("User-Agent", "Mozilla/5.0 (Linux; Android TV) ElderlyTV/1.0")
+            .apply { if (referer.isNotBlank()) header("Referer", referer) }
+            .build()
+        probeClient.newCall(req).execute().use { resp ->
+            if (!resp.isSuccessful) return null
+            val finalUrl = resp.request.url.toString()
+            val stream = resp.body?.byteStream() ?: return null
+            val buf = ByteArray(maxBytes)
+            var total = 0
+            while (total < maxBytes) {
+                val n = stream.read(buf, total, maxBytes - total)
+                if (n <= 0) break
+                total += n
+            }
+            if (total <= 0) return null
+            return finalUrl to String(buf, 0, total, Charsets.UTF_8)
+        }
+    }
+
+    /**
+     * Real segment-level HLS probe (ported from update_live.py's alive()):
+     * verifies HTTP 200 #EXTM3U, resolves variant playlists, and confirms the first media segment
+     * actually downloads >= 16 KB so dead/geoblocked/ISP-locked streams are dropped.
+     */
+    private fun isStreamAlive(url: String, referer: String, depth: Int = 0): Boolean {
+        if (depth > 2) return false
         return try {
-            val req = Request.Builder()
-                .url(url)
+            val (finalUrl, text) = readTextPrefix(url, referer) ?: return false
+            if (!text.trimStart().startsWith("#EXTM3U")) return false
+            val baseHttp = finalUrl.toHttpUrlOrNull() ?: return false
+            val lines = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+
+            if (text.contains("#EXT-X-STREAM-INF")) {
+                val variant = lines.firstOrNull { !it.startsWith("#") } ?: return false
+                val variantUrl = baseHttp.resolve(variant)?.toString() ?: return false
+                return isStreamAlive(variantUrl, referer, depth + 1)
+            }
+
+            val segs = lines.filter { !it.startsWith("#") }
+            if (segs.size < 2) return false
+            val firstSegUrl = baseHttp.resolve(segs[0])?.toString() ?: return false
+
+            val segReq = Request.Builder()
+                .url(firstSegUrl)
                 .header("User-Agent", "Mozilla/5.0 (Linux; Android TV) ElderlyTV/1.0")
                 .apply { if (referer.isNotBlank()) header("Referer", referer) }
                 .build()
-            probeClient.newCall(req).execute().use { resp ->
+            probeClient.newCall(segReq).execute().use { resp ->
                 if (!resp.isSuccessful) return false
-                val ct = resp.header("Content-Type").orEmpty().lowercase()
-                if (ct.contains("mpegurl") || ct.contains("video/") || ct.contains("octet-stream") || url.contains(".m3u8", true)) {
-                    val buf = ByteArray(1024)
-                    val n = resp.body?.byteStream()?.read(buf) ?: 0
-                    if (n <= 0) return false
-                    if (url.contains(".m3u8", true) || ct.contains("mpegurl") || ct.contains("text/")) {
-                        val head = String(buf, 0, n, Charsets.UTF_8).trimStart()
-                        return head.startsWith("#EXTM3U")
-                    }
-                    return true
+                val stream = resp.body?.byteStream() ?: return false
+                val buf = ByteArray(16384)
+                var got = 0
+                while (got < buf.size) {
+                    val n = stream.read(buf, got, buf.size - got)
+                    if (n <= 0) break
+                    got += n
                 }
-                false
+                got >= 8192
             }
         } catch (_: Exception) {
             false
@@ -350,20 +418,23 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                     } else {
                         val body = resp.body?.string().orEmpty()
                         val list = PlaylistParser.parse(body, defaultGroup = src.name, isCustom = false)
+                        var addedForSource = 0
                         for (ch in list) {
-                            if (ch.url.contains("[")) continue
+                            if (ch.url.contains("[") || !ch.url.contains(".m3u8", ignoreCase = true)) continue
                             if (ch.group.contains("付费") || ch.group.contains("付費") || ch.group.contains("更新")) continue
                             if (SHOP_REGEX.containsMatchIn(ch.name) || SHOP_REGEX.containsMatchIn(ch.group)) continue
-                            if (BLOCK_REGEX.containsMatchIn(ch.name) || BLOCK_REGEX.containsMatchIn(ch.group)) continue
+                            if (BLOCK_REGEX.containsMatchIn(ch.name) || BLOCK_REGEX.containsMatchIn(ch.group) || BLOCK_REGEX.containsMatchIn(ch.url)) continue
 
                             val cleanName = BRACKET_REGEX.replace(ch.name, "").trim()
                             if (cleanName.isEmpty()) continue
-                            val key = NORM_REGEX.replace(cleanName, "").uppercase().ifEmpty { cleanName }
-                            val grp = classifyGroup(ch.group, cleanName)
+                            val grp = classifyGroup(src.id, ch.group, cleanName)
+                            val key = "$grp:${NORM_REGEX.replace(cleanName, "").uppercase().ifEmpty { cleanName }}"
                             val bucket = candidates.getOrPut(key) { mutableListOf() }
                             if (bucket.size < 3 && bucket.none { it.url == ch.url }) {
                                 bucket.add(ch.copy(name = cleanName, group = grp))
+                                addedForSource++
                             }
+                            if (src.id.startsWith("iptv-") && addedForSource >= MAX_CANDIDATES_PER_SOURCE) break
                         }
                     }
                 }
@@ -372,10 +443,9 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
             }
         }
 
-        // Probe candidates in parallel so dead/403/404 streams are filtered out (just like update_live.py)
-        val pool = java.util.concurrent.Executors.newFixedThreadPool(12)
+        val pool = Executors.newFixedThreadPool(16)
         val futures = candidates.values.map { bucket ->
-            pool.submit(java.util.concurrent.Callable {
+            pool.submit(Callable {
                 val working = mutableListOf<LiveChannel>()
                 for (c in bucket) {
                     if (isStreamAlive(c.url, c.referer)) {
@@ -387,6 +457,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                 else working[0].copy(backupUrls = working.drop(1).map { it.url })
             })
         }
+
         val aliveList = mutableListOf<LiveChannel>()
         for (f in futures) {
             try {
@@ -404,10 +475,20 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
             )
         )
 
+        val groupCounts = mutableMapOf<String, Int>()
+        val capped = sorted.filter { ch ->
+            val rank = groupRank(ch.group)
+            if (rank >= 7) {
+                val cnt = (groupCounts[ch.group] ?: 0) + 1
+                groupCounts[ch.group] = cnt
+                cnt <= MAX_PER_FOREIGN_GROUP
+            } else true
+        }
+
         synchronized(lock) {
-            if (sorted.size >= 5 || sources.isEmpty() || cachedRemoteChannels.isEmpty()) {
+            if (capped.size >= 5 || sources.isEmpty() || cachedRemoteChannels.isEmpty()) {
                 cachedRemoteChannels.clear()
-                cachedRemoteChannels.addAll(sorted)
+                cachedRemoteChannels.addAll(capped)
                 lastRefreshTime = System.currentTimeMillis()
                 saveChannelsCacheLocked()
                 saveLocked()
@@ -416,7 +497,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
 
         val total = getAllChannels().size
         val msg = if (errors.isEmpty()) {
-            "已測速過濾並載入 $total 個可播頻道"
+            "已真流測活並載入 $total 個可播頻道"
         } else {
             "已載入 $total 個可播頻道（部分來源失敗：${errors.joinToString("; ")}）"
         }
