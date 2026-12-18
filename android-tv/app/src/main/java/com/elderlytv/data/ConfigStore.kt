@@ -132,9 +132,10 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
 
     private fun defaultLiveSources(): MutableList<LiveSource> = mutableListOf(
         LiveSource("fmm-ipv6", "超清 IPv6 直播 (fanmingming)", "${GH_PROXY}fanmingming/live/main/tv/m3u/ipv6.m3u", true),
+        LiveSource("suxuang-v6", "台灣與衛視 IPv6 (suxuang)", "${GH_PROXY}suxuang/myIPTV/main/ipv6.m3u", true),
         LiveSource("freetv-tw", "台灣精選 (Free-TV)", "${GH_PROXY}Free-TV/IPTV/master/playlists/playlist_taiwan.m3u8", true),
         LiveSource("iptv-tw", "台灣頻道 (iptv-org)", "${IPTV_ORG}countries/tw.m3u", true),
-        LiveSource("suxuang-tw", "台灣與衛視 (suxuang)", "${GH_PROXY}suxuang/myIPTV/main/ipv4.m3u", true),
+        LiveSource("suxuang-tw", "台灣閩南衛視 (suxuang)", "${GH_PROXY}suxuang/myIPTV/main/ipv4.m3u", true),
         LiveSource("guovin-cn", "中文精選 (Guovin)", "${GH_PROXY}Guovin/iptv-api/gd/output/result.m3u", true),
         LiveSource("yang-gather", "中文精選 (YanG)", "${GH_PROXY}YanG-1989/m3u/main/Gather.m3u", true),
         LiveSource("aptv-cn", "中文直播 (APTV)", "${GH_PROXY}Kimentanm/aptv/master/m3u/iptv.m3u", true),
@@ -370,13 +371,17 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
         val s = "$rawGroup $name".lowercase()
         return when {
             listOf(
-                "台湾", "台灣", "民视", "民視", "中视", "中視", "华视", "華視", "台视", "台視",
-                "三立", "东森", "東森", "公视", "公視", "tvbs", "中天", "年代", "非凡",
+                "潮州", "汕头", "汕頭", "揭阳", "揭陽", "汕尾", "潮阳", "潮陽", "澄海", "普宁", "普寧", "潮剧", "潮劇",
+                "闽南", "閩南", "厦门", "廈門", "泉州", "漳州", "福建", "东南卫视", "東南衛視", "海峡", "海峽"
+            ).any { it in s } -> "潮汕·閩南"
+            listOf(
+                "台湾", "台灣", "台语", "台語", "民视", "民視", "中视", "中視", "华视", "華視", "台视", "台視",
+                "三立", "东森", "東森", "公视", "公視", "tvbs", "中天", "年代", "非凡", "霹雳", "霹靂",
                 "八大", "纬来", "緯來", "壹电视", "壹電視", "镜新闻", "鏡新聞", "寰宇",
                 "大爱", "大愛", "博斯", "爱尔达", "愛爾達", "formosa", "ftv", "ctv", "cts", "ttv", "pts", "setn", "ebc"
             ).any { it in s } -> "台灣頻道"
             listOf("香港", "翡翠", "明珠", "凤凰", "鳳凰", "tvb", "viu", "hoy", "rthk", "now", "港", "澳").any { it in s } -> "香港頻道"
-            listOf("广东", "廣東", "珠江", "南方", "广州", "廣州", "深圳", "汕头", "汕頭", "潮州", "guangdong", "guangzhou", "shenzhen").any { it in s } -> "廣東頻道"
+            listOf("广东", "廣東", "珠江", "南方", "广州", "廣州", "深圳", "guangdong", "guangzhou", "shenzhen").any { it in s } -> "廣東頻道"
             "卫视" in s || "衛視" in s -> "衛視頻道"
             listOf("电影", "電影", "影院", "剧场", "劇場", "movie", "cinema").any { it in s } -> "電影頻道"
             listOf("体育", "體育", "sport").any { it in s } -> "體育頻道"
@@ -387,22 +392,23 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
 
     private fun groupRank(group: String): Int = when (group) {
         "台灣頻道" -> 0
-        "香港頻道" -> 1
-        "廣東頻道" -> 2
-        "衛視頻道" -> 3
-        "電影頻道" -> 4
-        "體育頻道" -> 5
-        "國際新聞" -> 6
-        "歐美電影" -> 7
-        "歐美體育" -> 8
-        "歐美紀錄" -> 9
-        "歐美音樂" -> 10
-        "歐美頻道" -> 11
-        "日本頻道" -> 12
-        "韓國頻道" -> 13
-        "綜合頻道" -> 14
-        "少兒頻道" -> 15
-        else -> 16
+        "潮汕·閩南" -> 1
+        "香港頻道" -> 2
+        "廣東頻道" -> 3
+        "衛視頻道" -> 4
+        "電影頻道" -> 5
+        "體育頻道" -> 6
+        "國際新聞" -> 7
+        "歐美電影" -> 8
+        "歐美體育" -> 9
+        "歐美紀錄" -> 10
+        "歐美音樂" -> 11
+        "歐美頻道" -> 12
+        "日本頻道" -> 13
+        "韓國頻道" -> 14
+        "綜合頻道" -> 15
+        "少兒頻道" -> 16
+        else -> 17
     }
 
     private val probeClient: OkHttpClient by lazy {
@@ -444,37 +450,59 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
     private fun isStreamAlive(url: String, referer: String, depth: Int = 0): Boolean {
         if (depth > 2) return false
         return try {
-            val (finalUrl, text) = readTextPrefix(url, referer) ?: return false
-            if (!text.trimStart().startsWith("#EXTM3U")) return false
-            val baseHttp = finalUrl.toHttpUrlOrNull() ?: return false
-            val lines = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
-
-            if (text.contains("#EXT-X-STREAM-INF")) {
-                val variant = lines.firstOrNull { !it.startsWith("#") } ?: return false
-                val variantUrl = baseHttp.resolve(variant)?.toString() ?: return false
-                return isStreamAlive(variantUrl, referer, depth + 1)
-            }
-
-            val segs = lines.filter { !it.startsWith("#") }
-            if (segs.size < 2) return false
-            val firstSegUrl = baseHttp.resolve(segs[0])?.toString() ?: return false
-
-            val segReq = Request.Builder()
-                .url(firstSegUrl)
+            val req = Request.Builder()
+                .url(url)
                 .header("User-Agent", "Mozilla/5.0 (Linux; Android TV) ElderlyTV/1.0")
                 .apply { if (referer.isNotBlank()) header("Referer", referer) }
                 .build()
-            probeClient.newCall(segReq).execute().use { resp ->
+            probeClient.newCall(req).execute().use { resp ->
                 if (!resp.isSuccessful) return false
+                val finalUrl = resp.request.url.toString()
+                val ct = resp.header("Content-Type").orEmpty().lowercase()
                 val stream = resp.body?.byteStream() ?: return false
-                val buf = ByteArray(16384)
-                var got = 0
-                while (got < buf.size) {
-                    val n = stream.read(buf, got, buf.size - got)
+                val buf = ByteArray(65536)
+                var total = 0
+                val want = if (url.contains(".m3u8", true) || ct.contains("mpegurl") || ct.contains("text/")) 65536 else 16384
+                while (total < want) {
+                    val n = stream.read(buf, total, want - total)
                     if (n <= 0) break
-                    got += n
+                    total += n
                 }
-                got >= 8192
+                if (total <= 0) return false
+
+                val head = String(buf, 0, total.coerceAtMost(2048), Charsets.UTF_8).trimStart()
+                if (head.startsWith("#EXTM3U")) {
+                    val text = String(buf, 0, total, Charsets.UTF_8)
+                    val baseHttp = finalUrl.toHttpUrlOrNull() ?: return false
+                    val lines = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+                    if (text.contains("#EXT-X-STREAM-INF")) {
+                        val variant = lines.firstOrNull { !it.startsWith("#") } ?: return false
+                        val variantUrl = baseHttp.resolve(variant)?.toString() ?: return false
+                        return isStreamAlive(variantUrl, referer, depth + 1)
+                    }
+                    val segs = lines.filter { !it.startsWith("#") }
+                    if (segs.size < 2) return false
+                    val firstSegUrl = baseHttp.resolve(segs[0])?.toString() ?: return false
+                    val segReq = Request.Builder()
+                        .url(firstSegUrl)
+                        .header("User-Agent", "Mozilla/5.0 (Linux; Android TV) ElderlyTV/1.0")
+                        .apply { if (referer.isNotBlank()) header("Referer", referer) }
+                        .build()
+                    probeClient.newCall(segReq).execute().use { sResp ->
+                        if (!sResp.isSuccessful) return false
+                        val sStream = sResp.body?.byteStream() ?: return false
+                        val sBuf = ByteArray(16384)
+                        var got = 0
+                        while (got < sBuf.size) {
+                            val n = sStream.read(sBuf, got, sBuf.size - got)
+                            if (n <= 0) break
+                            got += n
+                        }
+                        return got >= 8192
+                    }
+                }
+                // Direct MPEG-TS / FLV / MP4 live stream
+                return total >= 8192 && (ct.contains("video/") || ct.contains("octet-stream") || ct.contains("flv") || ct.contains("mp2t"))
             }
         } catch (_: Exception) {
             false
@@ -524,7 +552,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                         val list = PlaylistParser.parse(body, defaultGroup = src.name, isCustom = false)
                         var addedForSource = 0
                         for (ch in list) {
-                            if ((!allowIpv6 && ch.url.contains("[")) || !ch.url.contains(".m3u8", ignoreCase = true)) continue
+                            if (!allowIpv6 && ch.url.contains("[")) continue
                             if (ch.group.contains("付费") || ch.group.contains("付費") || ch.group.contains("更新")) continue
                             if (SHOP_REGEX.containsMatchIn(ch.name) || SHOP_REGEX.containsMatchIn(ch.group)) continue
                             if (BLOCK_REGEX.containsMatchIn(ch.name) || BLOCK_REGEX.containsMatchIn(ch.group) || BLOCK_REGEX.containsMatchIn(ch.url)) continue
@@ -532,8 +560,10 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                             val cleanName = localizeName(ch.name)
                             if (cleanName.isEmpty()) continue
                             val grp = classifyGroup(src.id, ch.group, "${ch.name} $cleanName")
-                            // For huge aggregate sources (suxuang/guovin), focus on Taiwan/HK/Guangdong/Satellite/Movie/Sports
-                            if ((src.id == "suxuang-tw" || src.id == "guovin-cn") && grp == "綜合頻道") continue
+                            val isPriorityDialect = grp == "台灣頻道" || grp == "潮汕·閩南" || grp == "香港頻道" || grp == "廣東頻道"
+                            if (!isPriorityDialect && !ch.url.contains(".m3u8", ignoreCase = true)) continue
+                            // For huge aggregate sources, focus on Taiwan/Teochew-Minnan/HK/Guangdong/Satellite/Movie/Sports
+                            if ((src.id == "suxuang-tw" || src.id == "suxuang-v6" || src.id == "guovin-cn") && grp == "綜合頻道") continue
                             val key = "$grp:${NORM_REGEX.replace(cleanName, "").uppercase().ifEmpty { cleanName }}"
                             val bucket = candidates.getOrPut(key) { mutableListOf() }
                             if (bucket.size < 3 && bucket.none { it.url == ch.url }) {
