@@ -78,48 +78,77 @@ class MainActivity : BaseTvActivity() {
 
     private fun populateAppDock() {
         appDock.removeAllViews()
+        val pm = packageManager
+        val addedPkgs = mutableSetOf<String>()
+
+        // 1. Priority known media/TV apps first
         val knownApps = listOf(
             "com.ktcp.video" to "騰訊視頻",
             "com.cibn.tv" to "優酷視頻",
             "com.youku.tv" to "優酷視頻",
+            "com.luna.music" to "汽水音樂",
+            "com.ss.android.ugc.aweme.tv" to "抖音 TV",
             "com.dangbei.dbmusic" to "當貝音樂",
+            "com.netease.cloudmusic.tv" to "網易雲音樂",
+            "com.tencent.qqmusictv" to "QQ 音樂",
             "org.xbmc.kodi" to "Kodi",
             "com.dangbeimarket" to "當貝市場",
             "com.dangbei.zhushou" to "當貝助手"
         )
-        val pm = packageManager
-        val addedLabels = mutableSetOf<String>()
         for ((pkg, label) in knownApps) {
-            if (label in addedLabels) continue
             val launch = pm.getLaunchIntentForPackage(pkg) ?: pm.getLeanbackLaunchIntentForPackage(pkg) ?: continue
-            addedLabels.add(label)
-            val btn = TextView(this).apply {
-                text = label
-                textSize = 18f
-                setTextColor(0xFFF7F8FA.toInt())
-                setBackgroundResource(R.drawable.bg_button)
-                isFocusable = true
-                isClickable = true
-                setPadding(28, 12, 28, 12)
-                val lp = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                )
-                lp.marginEnd = 12
-                layoutParams = lp
-                setOnClickListener {
-                    try {
-                        startActivity(launch)
-                    } catch (_: Exception) {
-                    }
+            if (addedPkgs.add(pkg)) addDockButton(label, launch)
+        }
+
+        // 2. Auto-discover any other user-installed apps (e.g. newly installed music/video apps)
+        val mainIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val leanbackIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER)
+        val resolved = (pm.queryIntentActivities(mainIntent, 0) + pm.queryIntentActivities(leanbackIntent, 0))
+            .distinctBy { it.activityInfo.packageName }
+
+        for (ri in resolved) {
+            val pkg = ri.activityInfo.packageName
+            if (pkg == packageName || pkg in addedPkgs) continue
+            if (pkg.startsWith("com.android.") || pkg.startsWith("com.coocaa.") ||
+                pkg.startsWith("com.tianci.") || pkg.startsWith("com.skyworth.") ||
+                pkg.startsWith("com.droidlogic") || pkg == "android"
+            ) continue
+            val launch = pm.getLaunchIntentForPackage(pkg) ?: pm.getLeanbackLaunchIntentForPackage(pkg) ?: continue
+            val label = ri.loadLabel(pm)?.toString()?.takeIf { it.isNotBlank() } ?: pkg
+            addedPkgs.add(pkg)
+            addDockButton(label, launch)
+        }
+    }
+
+    private fun addDockButton(label: String, launch: Intent) {
+        val btn = TextView(this).apply {
+            text = label
+            textSize = 18f
+            setTextColor(0xFFF7F8FA.toInt())
+            setBackgroundResource(R.drawable.bg_button)
+            isFocusable = true
+            isFocusableInTouchMode = true
+            isClickable = true
+            setPadding(26, 12, 26, 12)
+            val lp = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            lp.marginEnd = 12
+            layoutParams = lp
+            setOnClickListener {
+                try {
+                    startActivity(launch)
+                } catch (_: Exception) {
                 }
             }
-            appDock.addView(btn)
         }
+        appDock.addView(btn)
     }
 
     override fun onResume() {
         super.onResume()
+        populateAppDock()
         updateClock()
         updateCounts()
         updateQrIfNeeded()

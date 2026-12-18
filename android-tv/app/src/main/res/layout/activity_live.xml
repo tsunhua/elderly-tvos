@@ -18,7 +18,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:background="#CC0C0E14"
+        android:background="#CC0B1022"
         android:paddingHorizontal="24dp"
         android:paddingVertical="14dp"
         android:text="正在載入頻道…"
@@ -26,14 +26,14 @@
         android:textSize="24sp"
         android:textStyle="bold" />
 
-    <!-- Left Channel Drawer Overlay -->
+    <!-- Left Two-Column Channel Drawer Overlay (Categories | Channels) -->
     <LinearLayout
         android:id="@+id/sidebar"
-        android:layout_width="380dp"
+        android:layout_width="480dp"
         android:layout_height="match_parent"
-        android:background="#E6101524"
+        android:background="#EE0E152E"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:padding="14dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -53,17 +53,18 @@
                 android:paddingVertical="8dp"
                 android:text="← 主頁"
                 android:textColor="@color/fg_primary"
-                android:textSize="17sp"
+                android:textSize="16sp"
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvLiveHeader"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
                 android:layout_weight="1"
                 android:text="電視直播"
                 android:textColor="@color/fg_primary"
-                android:textSize="22sp"
+                android:textSize="20sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -81,24 +82,33 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="10dp"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:id="@+id/groupBar"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
-
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvChannels"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1" />
+            android:layout_weight="1"
+            android:orientation="horizontal">
+
+            <!-- Left Column: All Categories Vertical Scroll -->
+            <ScrollView
+                android:layout_width="165dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="10dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/groupBar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+
+            <!-- Right Column: Channels in Selected Category -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvChannels"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Bottom OSD -->
@@ -108,7 +118,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_margin="28dp"
-        android:background="#CC0C0E14"
+        android:background="#CC0B1022"
         android:paddingHorizontal="22dp"
         android:paddingVertical="12dp"
         android:textColor="@color/fg_primary"

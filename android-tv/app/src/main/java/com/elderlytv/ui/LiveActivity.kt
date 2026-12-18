@@ -137,22 +137,23 @@ class LiveActivity : BaseTvActivity() {
         groupBar.removeAllViews()
         var selectedView: View? = null
         for ((idx, g) in groups.withIndex()) {
+            val count = allChannels.count { it.group == g }
             val chip = TextView(this).apply {
-                text = g
-                textSize = 16f
+                text = "$g ($count)"
+                textSize = 15f
                 setTextColor(0xFFF7F8FA.toInt())
                 setBackgroundResource(R.drawable.bg_button)
                 isFocusable = true
                 isFocusableInTouchMode = true
                 isClickable = true
                 isSelected = idx == currentGroupIdx
-                nextFocusDownId = R.id.rvChannels
-                setPadding(24, 10, 24, 10)
+                nextFocusRightId = R.id.rvChannels
+                setPadding(18, 12, 18, 12)
                 val lp = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 )
-                lp.marginEnd = 10
+                lp.bottomMargin = 8
                 layoutParams = lp
                 setOnClickListener {
                     selectGroup(idx)
