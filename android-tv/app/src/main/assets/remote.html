@@ -95,8 +95,8 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
 /* Manage Pane (Light Clean Cards) */
 #p-mgr{overflow-y:auto;overflow-x:hidden;padding:4px 2px 24px;touch-action:pan-y}
 #p-mgr *{touch-action:pan-y}
-.subtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
-.subtabs button{all:unset;cursor:pointer;text-align:center;padding:10px;border-radius:14px;font-size:15px;font-weight:700;color:var(--muted);background:#e5ebf4}
+.subtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}
+.subtabs button{all:unset;cursor:pointer;text-align:center;padding:10px 4px;border-radius:14px;font-size:14px;font-weight:700;color:var(--muted);background:#e5ebf4}
 .subtabs button.on{background:var(--blue);color:#fff;box-shadow:0 4px 12px rgba(22,119,255,.28)}
 .card{background:var(--surface);border-radius:20px;padding:14px;margin-bottom:14px;max-width:100%;overflow:hidden;
   box-shadow:4px 4px 12px var(--shadow-d),-4px -4px 12px var(--shadow-l);border:1px solid rgba(255,255,255,.8)}
@@ -136,7 +136,7 @@ textarea{min-height:92px;resize:vertical;line-height:1.45}
 <div class="tabs">
   <button id="t-rc" class="on" onclick="tab('rc')">按鍵遙控</button>
   <button id="t-tp" onclick="tab('tp')">觸控板</button>
-  <button id="t-mgr" onclick="tab('mgr')">頻道 / B站</button>
+  <button id="t-mgr" onclick="tab('mgr')">影視 / 直播</button>
 </div>
 
 <!-- 1. 極簡按鍵遙控器 -->
@@ -198,11 +198,12 @@ textarea{min-height:92px;resize:vertical;line-height:1.45}
   </div>
 </div>
 
-<!-- 3. 頻道與 B 站管理 -->
+<!-- 3. 影視與直播管理 -->
 <div id="p-mgr" class="pane">
   <div class="subtabs">
-    <button id="st-live" class="on" onclick="subtab('live')">📺 電視直播</button>
-    <button id="st-bili" onclick="subtab('bili')">⚡ B站 / 影片</button>
+    <button id="st-live" class="on" onclick="subtab('live')">📺 直播</button>
+    <button id="st-dduan" onclick="subtab('dduan')">🎬 低端影視</button>
+    <button id="st-bili" onclick="subtab('bili')">⚡ B站</button>
   </div>
 
   <div id="m-live">
@@ -233,17 +234,28 @@ textarea{min-height:92px;resize:vertical;line-height:1.45}
     </div>
   </div>
 
-  <div id="m-bili" style="display:none">
+  <div id="m-dduan" style="display:none">
     <div class="card">
       <div class="row" style="margin-bottom:8px">
-        <div class="ctitle" style="margin:0;flex:1">🎬 低端影視備用域名</div>
-        <button class="mbtn green" onclick="cmd('dduan')">打開</button>
+        <div class="ctitle" style="margin:0;flex:1">🎬 搜低端影視（點選直推電視播）</div>
+        <button class="mbtn green" onclick="cmd('dduan')">打開TV頁</button>
       </div>
+      <div class="row">
+        <input id="dduanQ" placeholder="輸入電影、電視劇、動漫名…" onkeydown="if(event.key==='Enter')searchDduan()">
+        <button class="mbtn green" onclick="searchDduan()">搜尋</button>
+      </div>
+      <div id="dduanResults"></div>
+    </div>
+
+    <div class="card">
+      <div class="ctitle">備用域名管理與自動檢測</div>
       <div id="dduanActive" style="font-size:13px;color:var(--green);font-weight:700;margin-bottom:6px"></div>
       <textarea id="dduanDomains" placeholder="每行一個備用域名，例如：&#10;https://dduanys.homes&#10;https://ddys.io"></textarea>
       <button class="mbtn" style="width:100%;margin-top:8px" onclick="saveDduanDomains()">儲存並檢測可用域名</button>
     </div>
+  </div>
 
+  <div id="m-bili" style="display:none">
     <div class="card">
       <div class="ctitle">推送 B 站影片 / BV 號 / 直鏈</div>
       <input id="vidInput" placeholder="貼上 B站連結、BV號或 .mp4/.m3u8" style="margin-bottom:8px">
@@ -306,10 +318,11 @@ function tab(name){
   if(name==='mgr') loadConfig();
 }
 function subtab(name){
-  $('#st-live').classList.toggle('on',name==='live');
-  $('#st-bili').classList.toggle('on',name==='bili');
-  $('#m-live').style.display = name==='live'?'block':'none';
-  $('#m-bili').style.display = name==='bili'?'block':'none';
+  ['live','dduan','bili'].forEach(k=>{
+    $('#st-'+k).classList.toggle('on',k===name);
+    $('#m-'+k).style.display = k===name?'block':'none';
+  });
+  if(name==='dduan' && !window._dduanLoaded){ window._dduanLoaded=true; searchDduan(); }
 }
 
 async function api(url, data){
@@ -407,6 +420,26 @@ async function saveDduanDomains(){
     $('#dduanActive').textContent = '目前使用：' + (r.active||'');
     toast('檢測完成：' + (r.active||''));
   }
+}
+async function searchDduan(){
+  const q = ($('#dduanQ').value||'').trim();
+  $('#dduanResults').innerHTML = '<div style="color:var(--muted);font-size:13px;margin-top:8px">載入中…</div>';
+  try{
+    const r = await api('/api/dduan/search?q=' + encodeURIComponent(q));
+    window._dr = r.items || [];
+    $('#dduanResults').innerHTML = window._dr.map((v,i)=>`
+      <div class="item">
+        <img src="${esc(v.cover)}" referrerpolicy="no-referrer">
+        <div class="info"><div class="t">${esc(v.title)}</div><div class="s">低端影視</div></div>
+        <button class="mbtn green" onclick="playDduanIdx(${i})">播</button>
+      </div>`).join('') || '<div style="color:var(--muted);font-size:13px;margin-top:8px">無結果</div>';
+  }catch{ $('#dduanResults').innerHTML = '<div style="color:var(--muted);font-size:13px;margin-top:8px">載入失敗</div>'; }
+}
+async function playDduanIdx(i){
+  const v = (window._dr||[])[i]; if(!v)return;
+  toast('正在解析播放源…');
+  const r = await api('/api/dduan/play', {path: v.path, title: v.title});
+  toast(r.ok ? ('電視開播：' + v.title) : (r.error || '無法播放'));
 }
 function renderSources(){
   const el = $('#srcList');

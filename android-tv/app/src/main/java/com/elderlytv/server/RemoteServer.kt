@@ -378,6 +378,39 @@ class RemoteServer(
                 sendJson(out, JSONObject().put("ok", true).put("title", resolved.title))
             }
 
+            path == "/api/dduan/search" -> {
+                val q = query["q"].orEmpty().trim()
+                val api = com.elderlytv.App.instance.dduanApi
+                val list = if (q.isNotEmpty()) api.search(q) else api.fetchList("/movie", 1)
+                val arr = JSONArray()
+                list.take(20).forEach { it ->
+                    arr.put(JSONObject().put("path", it.path).put("title", it.title).put("cover", it.cover))
+                }
+                sendJson(out, JSONObject().put("ok", true).put("items", arr))
+            }
+
+            path == "/api/dduan/play" && method == "POST" -> {
+                val j = JSONObject(body)
+                val moviePath = j.optString("path").trim()
+                val title = j.optString("title").trim()
+                val api = com.elderlytv.App.instance.dduanApi
+                val sources = api.fetchSources(moviePath)
+                var chosenUrl = ""
+                for (s in sources) {
+                    val u = s.episodes.firstOrNull()?.url ?: continue
+                    if (api.isStreamPlayable(u)) {
+                        chosenUrl = u; break
+                    }
+                }
+                if (chosenUrl.isEmpty()) chosenUrl = sources.firstOrNull()?.episodes?.firstOrNull()?.url.orEmpty()
+                if (chosenUrl.isEmpty()) {
+                    sendJson(out, JSONObject().put("ok", false).put("error", "暫無可用播放源"), 400)
+                } else {
+                    RemoteBus.post(RemoteEvent.PlayDirectUrl(chosenUrl, title.ifEmpty { "低端影視" }, "${api.activeDomain}/"))
+                    sendJson(out, JSONObject().put("ok", true))
+                }
+            }
+
             path == "/api/dduan/domains" && method == "GET" -> {
                 val api = com.elderlytv.App.instance.dduanApi
                 val arr = JSONArray()
