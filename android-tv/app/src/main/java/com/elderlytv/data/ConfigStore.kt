@@ -64,11 +64,14 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
     )
 
     private fun defaultLiveSources(): MutableList<LiveSource> = mutableListOf(
+        LiveSource("freetv-tw", "台灣精選 (Free-TV)", "${GH_PROXY}Free-TV/IPTV/master/playlists/playlist_taiwan.m3u8", true),
+        LiveSource("iptv-tw", "台灣頻道 (iptv-org)", "${IPTV_ORG}countries/tw.m3u", true),
+        LiveSource("suxuang-tw", "台灣與衛視 (suxuang)", "${GH_PROXY}suxuang/myIPTV/main/ipv4.m3u", true),
+        LiveSource("guovin-cn", "中文精選 (Guovin)", "${GH_PROXY}Guovin/iptv-api/gd/output/result.m3u", true),
         LiveSource("yang-gather", "中文精選 (YanG)", "${GH_PROXY}YanG-1989/m3u/main/Gather.m3u", true),
         LiveSource("aptv-cn", "中文直播 (APTV)", "${GH_PROXY}Kimentanm/aptv/master/m3u/iptv.m3u", true),
         LiveSource("iptv-cn", "中國大陸 (iptv-org)", "${IPTV_ORG}countries/cn.m3u", true),
         LiveSource("iptv-hk", "香港頻道 (iptv-org)", "${IPTV_ORG}countries/hk.m3u", true),
-        LiveSource("iptv-tw", "台灣頻道 (iptv-org)", "${IPTV_ORG}countries/tw.m3u", true),
         LiveSource("iptv-news", "國際新聞 (iptv-org)", "${IPTV_ORG}categories/news.m3u", true),
         LiveSource("iptv-us", "美國頻道 (iptv-org)", "${IPTV_ORG}countries/us.m3u", true),
         LiveSource("iptv-uk", "英國頻道 (iptv-org)", "${IPTV_ORG}countries/uk.m3u", true),
@@ -98,11 +101,11 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                         )
                     }
                 }
-                // Ensure foreign sources from update_live.py are included on upgrade
+                // Ensure curated Taiwan & foreign sources are included on upgrade
                 val existingIds = liveSources.map { it.id }.toSet()
                 var upgraded = false
                 for (def in defaultLiveSources()) {
-                    if (def.id !in existingIds && def.id.startsWith("iptv-")) {
+                    if (def.id !in existingIds) {
                         liveSources.add(def)
                         upgraded = true
                     }
@@ -279,6 +282,8 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
 
     private fun classifyGroup(srcId: String, rawGroup: String, name: String): String {
         when (srcId) {
+            "freetv-tw", "iptv-tw" -> return "台灣頻道"
+            "iptv-hk" -> return "香港頻道"
             "iptv-news" -> return "國際新聞"
             "iptv-jp" -> return "日本頻道"
             "iptv-kr" -> return "韓國頻道"
@@ -296,9 +301,15 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
         }
         val s = "$rawGroup $name".lowercase()
         return when {
+            listOf(
+                "台湾", "台灣", "民视", "民視", "中视", "中視", "华视", "華視", "台视", "台視",
+                "三立", "东森", "東森", "公视", "公視", "tvbs", "中天", "年代", "非凡",
+                "八大", "纬来", "緯來", "壹电视", "壹電視", "镜新闻", "鏡新聞", "寰宇",
+                "大爱", "大愛", "博斯", "爱尔达", "愛爾達", "formosa", "ftv", "ctv", "cts", "ttv", "pts", "setn", "ebc"
+            ).any { it in s } -> "台灣頻道"
+            listOf("香港", "翡翠", "明珠", "凤凰", "鳳凰", "tvb", "viu", "hoy", "rthk", "now", "港", "澳").any { it in s } -> "香港頻道"
             listOf("广东", "廣東", "珠江", "南方", "广州", "廣州", "深圳", "汕头", "汕頭", "潮州", "guangdong", "guangzhou", "shenzhen").any { it in s } -> "廣東頻道"
             "卫视" in s || "衛視" in s -> "衛視頻道"
-            listOf("港", "澳", "台", "凤凰", "鳳凰", "翡翠", "明珠", "中天", "东森", "東森", "tvb", "hk", "tw").any { it in s } -> "港澳台"
             listOf("电影", "電影", "影院", "剧场", "劇場", "movie", "cinema").any { it in s } -> "電影頻道"
             listOf("体育", "體育", "sport").any { it in s } -> "體育頻道"
             listOf("少儿", "少兒", "卡通", "动画", "動畫", "动漫", "動漫", "kids", "anim").any { it in s } -> "少兒頻道"
@@ -307,22 +318,23 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
     }
 
     private fun groupRank(group: String): Int = when (group) {
-        "廣東頻道" -> 0
-        "衛視頻道" -> 1
-        "港澳台" -> 2
-        "電影頻道" -> 3
-        "體育頻道" -> 4
-        "綜合頻道" -> 5
-        "少兒頻道" -> 6
-        "國際新聞" -> 7
-        "歐美電影" -> 8
-        "歐美體育" -> 9
-        "歐美紀錄" -> 10
-        "歐美音樂" -> 11
-        "歐美頻道" -> 12
-        "日本頻道" -> 13
-        "韓國頻道" -> 14
-        else -> 15
+        "台灣頻道" -> 0
+        "香港頻道" -> 1
+        "廣東頻道" -> 2
+        "衛視頻道" -> 3
+        "電影頻道" -> 4
+        "體育頻道" -> 5
+        "國際新聞" -> 6
+        "歐美電影" -> 7
+        "歐美體育" -> 8
+        "歐美紀錄" -> 9
+        "歐美音樂" -> 10
+        "歐美頻道" -> 11
+        "日本頻道" -> 12
+        "韓國頻道" -> 13
+        "綜合頻道" -> 14
+        "少兒頻道" -> 15
+        else -> 16
     }
 
     private val probeClient: OkHttpClient by lazy {
@@ -401,8 +413,32 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
         }
     }
 
+    private fun hasGlobalIpv6(): Boolean {
+        return try {
+            val ifaces = java.net.NetworkInterface.getNetworkInterfaces() ?: return false
+            while (ifaces.hasMoreElements()) {
+                val iface = ifaces.nextElement()
+                if (!iface.isUp || iface.isLoopback) continue
+                val addrs = iface.inetAddresses
+                while (addrs.hasMoreElements()) {
+                    val addr = addrs.nextElement()
+                    if (addr is java.net.Inet6Address && !addr.isLoopbackAddress && !addr.isLinkLocalAddress && !addr.isSiteLocalAddress) {
+                        val host = addr.hostAddress.orEmpty().lowercase()
+                        if (!host.startsWith("fc") && !host.startsWith("fd") && !host.startsWith("fe80")) {
+                            return true
+                        }
+                    }
+                }
+            }
+            false
+        } catch (_: Exception) {
+            false
+        }
+    }
+
     fun refreshRemoteChannels(): Pair<Int, String> {
         val sources = getLiveSources().filter { it.enabled && it.url.isNotBlank() }
+        val allowIpv6 = hasGlobalIpv6()
         val candidates = LinkedHashMap<String, MutableList<LiveChannel>>()
         val errors = mutableListOf<String>()
 
@@ -420,7 +456,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                         val list = PlaylistParser.parse(body, defaultGroup = src.name, isCustom = false)
                         var addedForSource = 0
                         for (ch in list) {
-                            if (ch.url.contains("[") || !ch.url.contains(".m3u8", ignoreCase = true)) continue
+                            if ((!allowIpv6 && ch.url.contains("[")) || !ch.url.contains(".m3u8", ignoreCase = true)) continue
                             if (ch.group.contains("付费") || ch.group.contains("付費") || ch.group.contains("更新")) continue
                             if (SHOP_REGEX.containsMatchIn(ch.name) || SHOP_REGEX.containsMatchIn(ch.group)) continue
                             if (BLOCK_REGEX.containsMatchIn(ch.name) || BLOCK_REGEX.containsMatchIn(ch.group) || BLOCK_REGEX.containsMatchIn(ch.url)) continue
@@ -428,13 +464,15 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                             val cleanName = BRACKET_REGEX.replace(ch.name, "").trim()
                             if (cleanName.isEmpty()) continue
                             val grp = classifyGroup(src.id, ch.group, cleanName)
+                            // For huge aggregate sources (suxuang/guovin), focus on Taiwan/HK/Guangdong/Satellite/Movie/Sports
+                            if ((src.id == "suxuang-tw" || src.id == "guovin-cn") && grp == "綜合頻道") continue
                             val key = "$grp:${NORM_REGEX.replace(cleanName, "").uppercase().ifEmpty { cleanName }}"
                             val bucket = candidates.getOrPut(key) { mutableListOf() }
                             if (bucket.size < 3 && bucket.none { it.url == ch.url }) {
                                 bucket.add(ch.copy(name = cleanName, group = grp))
                                 addedForSource++
                             }
-                            if (src.id.startsWith("iptv-") && addedForSource >= MAX_CANDIDATES_PER_SOURCE) break
+                            if (src.id.startsWith("iptv-") && src.id != "iptv-tw" && addedForSource >= MAX_CANDIDATES_PER_SOURCE) break
                         }
                     }
                 }
