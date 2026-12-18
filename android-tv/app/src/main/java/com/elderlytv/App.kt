@@ -3,6 +3,7 @@ package com.elderlytv
 import android.app.Application
 import com.elderlytv.data.BiliApi
 import com.elderlytv.data.ConfigStore
+import com.elderlytv.data.DduanApi
 import com.elderlytv.data.TlsCompat
 import com.elderlytv.server.RemoteBus
 import com.elderlytv.server.RemoteEvent
@@ -18,6 +19,8 @@ class App : Application() {
     lateinit var configStore: ConfigStore
         private set
     lateinit var biliApi: BiliApi
+        private set
+    lateinit var dduanApi: DduanApi
         private set
     lateinit var remoteServer: RemoteServer
         private set
@@ -37,6 +40,7 @@ class App : Application() {
 
         configStore = ConfigStore(this, httpClient)
         biliApi = BiliApi()
+        dduanApi = DduanApi(configStore)
         remoteServer = RemoteServer(this, configStore, biliApi)
         remoteServer.start()
 
@@ -50,6 +54,17 @@ class App : Application() {
             } catch (_: Exception) {
             }
         }, 3, 60 * 60 * 12, TimeUnit.SECONDS)
+
+        // Periodic backup-domain health check for DduanYs (on boot, then every 6 hours)
+        scheduler.scheduleWithFixedDelay({
+            try {
+                if (dduanApi.isDomainCheckStale()) {
+                    dduanApi.refreshDomains()
+                    RemoteBus.post(RemoteEvent.ConfigUpdated)
+                }
+            } catch (_: Exception) {
+            }
+        }, 2, 60 * 60 * 6, TimeUnit.SECONDS)
     }
 
     override fun onTerminate() {

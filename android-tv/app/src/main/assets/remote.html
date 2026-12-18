@@ -235,6 +235,16 @@ textarea{min-height:92px;resize:vertical;line-height:1.45}
 
   <div id="m-bili" style="display:none">
     <div class="card">
+      <div class="row" style="margin-bottom:8px">
+        <div class="ctitle" style="margin:0;flex:1">🎬 低端影視備用域名</div>
+        <button class="mbtn green" onclick="cmd('dduan')">打開</button>
+      </div>
+      <div id="dduanActive" style="font-size:13px;color:var(--green);font-weight:700;margin-bottom:6px"></div>
+      <textarea id="dduanDomains" placeholder="每行一個備用域名，例如：&#10;https://dduanys.homes&#10;https://ddys.io"></textarea>
+      <button class="mbtn" style="width:100%;margin-top:8px" onclick="saveDduanDomains()">儲存並檢測可用域名</button>
+    </div>
+
+    <div class="card">
       <div class="ctitle">推送 B 站影片 / BV 號 / 直鏈</div>
       <input id="vidInput" placeholder="貼上 B站連結、BV號或 .mp4/.m3u8" style="margin-bottom:8px">
       <input id="vidTitle" placeholder="標題（可留空自動抓）" style="margin-bottom:8px">
@@ -366,7 +376,23 @@ async function loadConfig(){
     $('#customCh').value = CFG.customChannelsText || '';
     $('#chCount').textContent = CFG.totalChannels || 0;
     renderSources(); renderChGroups(); renderChannels(); renderCustomVideos(); renderCats();
+    loadDduanDomains();
   }catch{ toast('讀取設定失敗'); }
+}
+async function loadDduanDomains(){
+  try{
+    const d = await api('/api/dduan/domains');
+    $('#dduanActive').textContent = '目前使用：' + (d.active||'');
+    $('#dduanDomains').value = (d.custom||[]).join('\n');
+  }catch{}
+}
+async function saveDduanDomains(){
+  toast('正在檢測可用域名…');
+  const r = await api('/api/dduan/domains', {text: $('#dduanDomains').value});
+  if(r.ok){
+    $('#dduanActive').textContent = '目前使用：' + (r.active||'');
+    toast('檢測完成：' + (r.active||''));
+  }
 }
 function renderSources(){
   const el = $('#srcList');
@@ -455,11 +481,17 @@ async function searchBili(){
 async function playBiliIdx(i){ const v=window._br[i]; if(!v)return; await api('/api/bili/play',{bvid:v.bvid,cid:v.cid,title:v.title}); toast('開始播放'); }
 async function favBiliIdx(i){ const v=window._br[i]; if(!v)return; await api('/api/video/add',{input:v.bvid,title:v.title}); toast('已收藏'); loadConfig(); }
 function renderCats(){
-  $('#catList').innerHTML=(CFG.biliCategories||[]).map(c=>`
+  $('#catList').innerHTML=(CFG.biliCategories||[]).map((c,i)=>`
     <div class="item">
       <div class="info"><div class="t">${esc(c.name)}</div><div class="s">${esc(c.keyword)}</div></div>
+      <button class="mbtn pink" onclick="openBiliCat(${i})">打開</button>
       <button class="mbtn red" onclick="delCat('${esc(c.id)}')">刪</button>
     </div>`).join('');
+}
+async function openBiliCat(i){
+  const c = (CFG.biliCategories||[])[i]; if(!c)return;
+  await api('/api/bili/search_tv', {q: c.keyword});
+  toast('電視已打開：' + c.name);
 }
 async function addCat(){
   const name=$('#catName').value.trim(), keyword=$('#catKw').value.trim(); if(!name)return;

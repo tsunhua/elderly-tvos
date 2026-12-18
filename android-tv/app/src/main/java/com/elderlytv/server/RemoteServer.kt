@@ -378,6 +378,44 @@ class RemoteServer(
                 sendJson(out, JSONObject().put("ok", true).put("title", resolved.title))
             }
 
+            path == "/api/dduan/domains" && method == "GET" -> {
+                val api = com.elderlytv.App.instance.dduanApi
+                val arr = JSONArray()
+                api.domainStatuses.forEach { st ->
+                    arr.put(JSONObject().put("domain", st.domain).put("ok", st.ok).put("ms", st.latencyMs))
+                }
+                sendJson(
+                    out,
+                    JSONObject()
+                        .put("ok", true)
+                        .put("active", api.activeDomain)
+                        .put("custom", JSONArray(store.getDduanDomains()))
+                        .put("statuses", arr)
+                )
+            }
+
+            path == "/api/dduan/domains" && method == "POST" -> {
+                val j = JSONObject(body)
+                val text = j.optString("text", "")
+                if (j.has("text")) {
+                    val list = text.lineSequence().map { it.trim() }.filter { it.startsWith("http") }.toList()
+                    store.setDduanDomains(list)
+                }
+                val statuses = com.elderlytv.App.instance.dduanApi.refreshDomains()
+                RemoteBus.post(RemoteEvent.ConfigUpdated)
+                val arr = JSONArray()
+                statuses.forEach { st ->
+                    arr.put(JSONObject().put("domain", st.domain).put("ok", st.ok).put("ms", st.latencyMs))
+                }
+                sendJson(
+                    out,
+                    JSONObject()
+                        .put("ok", true)
+                        .put("active", com.elderlytv.App.instance.dduanApi.activeDomain)
+                        .put("statuses", arr)
+                )
+            }
+
             path == "/api/video/delete" && method == "POST" -> {
                 val j = JSONObject(body)
                 store.deleteCustomVideo(j.optString("id"))

@@ -146,6 +146,11 @@ abstract class BaseTvActivity : AppCompatActivity(), RemoteListener {
                     startActivity(Intent(this, BiliActivity::class.java))
                 }
             }
+            "dduan" -> {
+                if (this !is DduanActivity) {
+                    startActivity(Intent(this, DduanActivity::class.java))
+                }
+            }
             "back" -> {
                 if (this !is MainActivity) finish()
             }

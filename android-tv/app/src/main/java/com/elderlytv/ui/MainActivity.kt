@@ -25,6 +25,7 @@ class MainActivity : BaseTvActivity() {
     private lateinit var tvClock: TextView
     private lateinit var tvDate: TextView
     private lateinit var tvLiveBadge: TextView
+    private lateinit var tvDduanBadge: TextView
     private lateinit var tvCustomCount: TextView
     private lateinit var ivQr: ImageView
     private lateinit var tvRemoteUrl: TextView
@@ -49,6 +50,7 @@ class MainActivity : BaseTvActivity() {
         tvClock = findViewById(R.id.tvClock)
         tvDate = findViewById(R.id.tvDate)
         tvLiveBadge = findViewById(R.id.tvLiveBadge)
+        tvDduanBadge = findViewById(R.id.tvDduanBadge)
         tvCustomCount = findViewById(R.id.tvCustomCount)
         ivQr = findViewById(R.id.ivQr)
         tvRemoteUrl = findViewById(R.id.tvRemoteUrl)
@@ -56,6 +58,9 @@ class MainActivity : BaseTvActivity() {
 
         findViewById<android.view.View>(R.id.cardLive).setOnClickListener {
             startActivity(Intent(this, LiveActivity::class.java))
+        }
+        findViewById<android.view.View>(R.id.cardDduan).setOnClickListener {
+            startActivity(Intent(this, DduanActivity::class.java))
         }
         findViewById<android.view.View>(R.id.cardBili).setOnClickListener {
             startActivity(Intent(this, BiliActivity::class.java))
@@ -168,6 +173,8 @@ class MainActivity : BaseTvActivity() {
         val store = App.instance.configStore
         val chCount = store.getAllChannels().size
         tvLiveBadge.text = if (chCount > 0) "🟢 $chCount 個可播頻道" else "● 點擊載入或用手機新增直播源"
+        val dduanHost = App.instance.dduanApi.activeDomain.removePrefix("https://").removePrefix("http://")
+        tvDduanBadge.text = "🟢 $dduanHost"
         val customCount = store.getCustomVideos().size
         tvCustomCount.text = "🔥 $customCount 部自定義影片"
     }

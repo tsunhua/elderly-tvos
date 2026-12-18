@@ -65,7 +65,7 @@
         android:layout_weight="1"
         android:orientation="horizontal">
 
-        <!-- Left Cards -->
+        <!-- Left 2x2 Cards -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -73,45 +73,92 @@
             android:orientation="vertical"
             android:paddingEnd="20dp">
 
-            <!-- Live TV Wide Card -->
+            <!-- Top Row: Live TV + DduanYs -->
             <LinearLayout
-                android:id="@+id/cardLive"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
-                android:layout_marginBottom="18dp"
-                android:layout_weight="1.15"
-                android:background="@drawable/bg_card_live"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="bottom"
-                android:orientation="vertical"
-                android:padding="26dp">
+                android:layout_marginBottom="16dp"
+                android:layout_weight="1.05"
+                android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/tvLiveBadge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="12dp"
-                    android:text="● 直播源就緒"
-                    android:textColor="@color/accent_green"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
+                <LinearLayout
+                    android:id="@+id/cardLive"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginEnd="16dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card_live"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="bottom"
+                    android:orientation="vertical"
+                    android:padding="22dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="📺 電視直播"
-                    android:textColor="@color/fg_primary"
-                    android:textSize="38sp"
-                    android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/tvLiveBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:text="🟢 直播源就緒"
+                        android:textColor="@color/accent_green"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="衛視 · 港澳台 · 體育 · 電影 24H 自動測活"
-                    android:textColor="#E2E8FF"
-                    android:textSize="18sp" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="📺 電視直播"
+                        android:textColor="@color/fg_primary"
+                        android:textSize="32sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="台港 · 音樂 · 歐美日韓"
+                        android:textColor="#E2E8FF"
+                        android:textSize="16sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/cardDduan"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_card_dduan"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="bottom"
+                    android:orientation="vertical"
+                    android:padding="22dp">
+
+                    <TextView
+                        android:id="@+id/tvDduanBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:text="🟢 dduanys.homes"
+                        android:textColor="#A7F3D0"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🎬 低端影視"
+                        android:textColor="@color/fg_primary"
+                        android:textSize="32sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="高清電影 · 劇集 · 動漫 · 多線路"
+                        android:textColor="#D1FAE5"
+                        android:textSize="16sp" />
+                </LinearLayout>
             </LinearLayout>
 
             <!-- Bottom Row: Bilibili + Custom Videos -->

@@ -50,6 +50,12 @@
             android:screenOrientation="landscape" />
 
         <activity
+            android:name=".ui.DduanActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|keyboard"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+
+        <activity
             android:name=".ui.PlayerActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|keyboard"
             android:exported="false"

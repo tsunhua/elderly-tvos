@@ -22,7 +22,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
         private const val MAX_CANDIDATES_PER_SOURCE = 120
 
         private val BLOCK_REGEX = Regex(
-            "cctv|cetv|央视|央視|中央电视|中央電視|中国教育电视台|咪咕直播|cmvideo\\.cn",
+            "cctv|cetv|央视|央視|中央电视|中央電視|中国教育电视台|咪咕直播|cmvideo\\.cn|广播|廣播|电台|電台|之声|之聲|qingting\\.fm|cnr\\.cn",
             RegexOption.IGNORE_CASE
         )
         private val SHOP_REGEX = Regex(
@@ -110,6 +110,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
     private var customChannelsText: String = ""
     private var biliCategories: MutableList<BiliCategory> = mutableListOf()
     private var customVideos: MutableList<CustomVideo> = mutableListOf()
+    private var dduanDomains: MutableList<String> = mutableListOf()
     private var cachedRemoteChannels: MutableList<LiveChannel> = mutableListOf()
     private var lastRefreshTime: Long = 0L
 
@@ -142,6 +143,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
         LiveSource("iptv-cn", "中國大陸 (iptv-org)", "${IPTV_ORG}countries/cn.m3u", true),
         LiveSource("iptv-hk", "香港頻道 (iptv-org)", "${IPTV_ORG}countries/hk.m3u", true),
         LiveSource("iptv-news", "國際新聞 (iptv-org)", "${IPTV_ORG}categories/news.m3u", true),
+        LiveSource("iptv-music", "音樂頻道 (iptv-org)", "${IPTV_ORG}categories/music.m3u", true),
         LiveSource("iptv-us", "美國頻道 (iptv-org)", "${IPTV_ORG}countries/us.m3u", true),
         LiveSource("iptv-uk", "英國頻道 (iptv-org)", "${IPTV_ORG}countries/uk.m3u", true),
         LiveSource("iptv-jp", "日本頻道 (iptv-org)", "${IPTV_ORG}countries/jp.m3u", true),
@@ -222,6 +224,13 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                         )
                     }
                 }
+                dduanDomains.clear()
+                val dArr = root.optJSONArray("dduanDomains")
+                if (dArr != null) {
+                    for (i in 0 until dArr.length()) {
+                        dArr.optString(i).trim().takeIf { it.isNotEmpty() }?.let { dduanDomains.add(it) }
+                    }
+                }
             } catch (_: Exception) {
                 liveSources = defaultLiveSources()
                 biliCategories = defaultBiliCategories()
@@ -290,6 +299,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
             })
         }
         root.put("customVideos", vArr)
+        root.put("dduanDomains", JSONArray(dduanDomains))
 
         configFile.writeText(root.toString(2), Charsets.UTF_8)
     }
@@ -354,6 +364,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
             "freetv-tw", "iptv-tw" -> return "台灣頻道"
             "iptv-hk" -> return "香港頻道"
             "iptv-news" -> return "國際新聞"
+            "iptv-music" -> return "音樂頻道"
             "iptv-jp" -> return "日本頻道"
             "iptv-kr" -> return "韓國頻道"
             "iptv-us", "iptv-uk" -> {
@@ -363,7 +374,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                     "movie" in g || "cinema" in g -> "歐美電影"
                     "sport" in g -> "歐美體育"
                     "doc" in g || "science" in g -> "歐美紀錄"
-                    "music" in g -> "歐美音樂"
+                    "music" in g -> "音樂頻道"
                     else -> "歐美頻道"
                 }
             }
@@ -385,6 +396,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
             "卫视" in s || "衛視" in s -> "衛視頻道"
             listOf("电影", "電影", "影院", "剧场", "劇場", "movie", "cinema").any { it in s } -> "電影頻道"
             listOf("体育", "體育", "sport").any { it in s } -> "體育頻道"
+            listOf("音乐", "音樂", "mv", "mtv", "music").any { it in s } -> "音樂頻道"
             listOf("少儿", "少兒", "卡通", "动画", "動畫", "动漫", "動漫", "kids", "anim").any { it in s } -> "少兒頻道"
             else -> "綜合頻道"
         }
@@ -395,14 +407,14 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
         "潮汕·閩南" -> 1
         "香港頻道" -> 2
         "廣東頻道" -> 3
-        "衛視頻道" -> 4
-        "電影頻道" -> 5
-        "體育頻道" -> 6
-        "國際新聞" -> 7
-        "歐美電影" -> 8
-        "歐美體育" -> 9
-        "歐美紀錄" -> 10
-        "歐美音樂" -> 11
+        "音樂頻道" -> 4
+        "衛視頻道" -> 5
+        "電影頻道" -> 6
+        "體育頻道" -> 7
+        "國際新聞" -> 8
+        "歐美電影" -> 9
+        "歐美體育" -> 10
+        "歐美紀錄" -> 11
         "歐美頻道" -> 12
         "日本頻道" -> 13
         "韓國頻道" -> 14
@@ -482,6 +494,8 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                     }
                     val segs = lines.filter { !it.startsWith("#") }
                     if (segs.size < 2) return false
+                    val firstSeg = segs[0].lowercase()
+                    if (firstSeg.endsWith(".aac") || firstSeg.endsWith(".mp3") || firstSeg.endsWith(".m4a")) return false
                     val firstSegUrl = baseHttp.resolve(segs[0])?.toString() ?: return false
                     val segReq = Request.Builder()
                         .url(firstSegUrl)
@@ -490,6 +504,8 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                         .build()
                     probeClient.newCall(segReq).execute().use { sResp ->
                         if (!sResp.isSuccessful) return false
+                        val sct = sResp.header("Content-Type").orEmpty().lowercase()
+                        if (sct.startsWith("audio/")) return false
                         val sStream = sResp.body?.byteStream() ?: return false
                         val sBuf = ByteArray(16384)
                         var got = 0
@@ -556,6 +572,9 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
                             if (ch.group.contains("付费") || ch.group.contains("付費") || ch.group.contains("更新")) continue
                             if (SHOP_REGEX.containsMatchIn(ch.name) || SHOP_REGEX.containsMatchIn(ch.group)) continue
                             if (BLOCK_REGEX.containsMatchIn(ch.name) || BLOCK_REGEX.containsMatchIn(ch.group) || BLOCK_REGEX.containsMatchIn(ch.url)) continue
+                            // These providers publish radio streams, not television video.
+                            val host = ch.url.toHttpUrlOrNull()?.host.orEmpty()
+                            if (host == "ls.qingting.fm" || host == "satellitepull.cnr.cn") continue
 
                             val cleanName = localizeName(ch.name)
                             if (cleanName.isEmpty()) continue
@@ -614,7 +633,7 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
         val groupCounts = mutableMapOf<String, Int>()
         val capped = sorted.filter { ch ->
             val rank = groupRank(ch.group)
-            if (rank >= 7) {
+            if (rank >= 8 || ch.group == "音樂頻道") {
                 val cnt = (groupCounts[ch.group] ?: 0) + 1
                 groupCounts[ch.group] = cnt
                 cnt <= MAX_PER_FOREIGN_GROUP
@@ -652,6 +671,14 @@ class ConfigStore(private val context: Context, private val http: OkHttpClient) 
     fun deleteBiliCategory(id: String) = synchronized(lock) {
         biliCategories.removeAll { it.id == id }
         if (biliCategories.isEmpty()) biliCategories = defaultBiliCategories()
+        saveLocked()
+    }
+
+    fun getDduanDomains(): List<String> = synchronized(lock) { dduanDomains.toList() }
+
+    fun setDduanDomains(domains: List<String>) = synchronized(lock) {
+        dduanDomains.clear()
+        dduanDomains.addAll(domains.map { it.trim().trimEnd('/') }.filter { it.startsWith("http") }.distinct())
         saveLocked()
     }
 
