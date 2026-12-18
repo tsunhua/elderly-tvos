@@ -42,7 +42,7 @@ cat > /etc/systemd/system/getty@tty1.service.d/autologin.conf <<G
 ExecStart=
 ExecStart=-/sbin/agetty --autologin tv --noclear %I \$TERM
 G
-echo '[ -z "$DISPLAY" ] && [ "$(tty)" = /dev/tty1 ] && exec startx' >> /home/tv/.bash_profile
+echo '[ -z "$DISPLAY" ] && [ "$(tty)" = /dev/tty1 ] && { rm -f ~/.Xauthority*; exec startx; }' >> /home/tv/.bash_profile
 cat > /home/tv/.xinitrc <<X
 xset s off -dpms
 unclutter -idle 3 &
