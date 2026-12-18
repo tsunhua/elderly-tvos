@@ -68,6 +68,11 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
 .item img{width:76px;height:44px;object-fit:cover;border-radius:8px;background:#0a0e1a;flex:none}
 .pill{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:#263357;color:#cfe0ff;margin-right:4px}
 
+.volbox{background:var(--card);border:1.5px solid var(--border);border-radius:16px;padding:12px 14px;margin-top:10px}
+.volrow{display:flex;align-items:center;gap:12px}
+.volrow span{font-size:16px;font-weight:800;min-width:46px;text-align:right;color:#fde047}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:12px;border-radius:999px;background:#26335e;border:none;padding:0;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#fbbf24,#f97316);border:3px solid #fff;box-shadow:0 3px 10px #0008;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,30px);background:#fff;color:#111;
   padding:10px 18px;border-radius:999px;font-weight:800;font-size:15px;opacity:0;transition:.2s;pointer-events:none;z-index:99;box-shadow:0 8px 24px #0008}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -98,10 +103,16 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
     <button class="btn aux" onclick="mc('s=-3')">▲ 往上翻</button>
     <button class="btn aux" onclick="mc('s=3')">▼ 往下翻</button>
   </div>
-  <div class="g3 mt">
+  <div class="volbox">
+    <div class="volrow">
+      <button class="btn sm vol" style="flex:none;min-height:42px;padding:6px 12px" onclick="cmd('mute')">🔊</button>
+      <input type="range" id="volRange2" min="0" max="100" value="50" oninput="onVolSlide(this.value)" onchange="onVolCommit(this.value)">
+      <span id="volVal2">50%</span>
+    </div>
+  </div>
+  <div class="g2 mt">
     <button class="btn nav" onclick="cmd('back')">返回</button>
-    <button class="btn vol" onclick="cmd('vol_down')">🔉 聲音小</button>
-    <button class="btn vol" onclick="cmd('vol_up')">🔊 聲音大</button>
+    <button class="btn nav" onclick="cmd('home')">主頁</button>
   </div>
 </div>
 
@@ -121,9 +132,13 @@ textarea{min-height:110px;resize:vertical;line-height:1.45}
     <button class="btn vol" id="mutebtn" onclick="cmd('mute')">靜音</button>
   </div>
 
-  <div class="g2 mt">
-    <button class="btn vol" onclick="cmd('vol_up')">🔊 聲音大</button>
-    <button class="btn vol" onclick="cmd('vol_down')">🔉 聲音小</button>
+  <div class="volbox">
+    <div class="volrow">
+      <button class="btn sm vol" style="flex:none;min-height:42px;padding:6px 12px" onclick="stepVol(-5)">－</button>
+      <input type="range" id="volRange" min="0" max="100" value="50" oninput="onVolSlide(this.value)" onchange="onVolCommit(this.value)">
+      <button class="btn sm vol" style="flex:none;min-height:42px;padding:6px 12px" onclick="stepVol(5)">＋</button>
+      <span id="volVal">50%</span>
+    </div>
   </div>
 
   <div class="g2 mt">
@@ -288,12 +303,37 @@ function cmd(c){
   fetch('/c/'+c).then(()=>toast('已送出')).catch(()=>toast('連不上電視'));
 }
 
+let volDragging = false, volTimer = null;
+function syncVolUI(v){
+  const n = Math.max(0, Math.min(100, parseInt(v, 10) || 0));
+  ['volRange','volRange2'].forEach(id=>{ const el=$('#'+id); if(el) el.value = n; });
+  ['volVal','volVal2'].forEach(id=>{ const el=$('#'+id); if(el) el.textContent = n + '%'; });
+}
+function onVolSlide(v){
+  volDragging = true;
+  syncVolUI(v);
+  if(!volTimer){
+    volTimer = setTimeout(()=>{ volTimer = null; fetch('/api/volume?v=' + $('#volRange').value).catch(()=>{}); }, 80);
+  }
+}
+function onVolCommit(v){
+  volDragging = false;
+  syncVolUI(v);
+  fetch('/api/volume?v=' + v).catch(()=>{});
+}
+function stepVol(d){
+  const cur = parseInt($('#volRange').value, 10) || 0;
+  const next = Math.max(0, Math.min(100, cur + d));
+  onVolCommit(next);
+}
+
 async function pollState(){
   try{
     const s = await api('/api/state');
     $('#dot').classList.remove('off');
     $('#now').textContent = s.title || '已連線';
     $('#mutebtn').textContent = s.muted ? '已靜音' : '靜音';
+    if(!volDragging && typeof s.volume === 'number') syncVolUI(s.volume);
   }catch{
     $('#dot').classList.add('off');
     $('#now').textContent = '未連線';

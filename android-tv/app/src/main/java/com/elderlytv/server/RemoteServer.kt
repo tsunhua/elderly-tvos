@@ -190,6 +190,18 @@ class RemoteServer(
                 sendJson(out, JSONObject().put("ok", true))
             }
 
+            path == "/api/volume" -> {
+                val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                val pct = query["v"]?.toIntOrNull()?.coerceIn(0, 100)
+                if (am != null && pct != null) {
+                    val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+                    val target = ((pct / 100.0) * max).toInt().coerceIn(0, max)
+                    am.setStreamVolume(AudioManager.STREAM_MUSIC, target, AudioManager.FLAG_SHOW_UI)
+                }
+                val curPct = getVolumePercent(am)
+                sendJson(out, JSONObject().put("ok", true).put("volume", curPct))
+            }
+
             path == "/api/state" -> {
                 val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                 val muted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && am != null) {
@@ -202,6 +214,7 @@ class RemoteServer(
                         .put("screen", RemoteBus.currentScreen)
                         .put("title", RemoteBus.currentTitle)
                         .put("muted", muted)
+                        .put("volume", getVolumePercent(am))
                         .put("ip", getLanIp())
                         .put("port", port)
                         .put("channelCount", store.getAllChannels().size)
@@ -376,6 +389,13 @@ class RemoteServer(
                 sendJson(out, JSONObject().put("ok", false).put("error", "Not Found"), 404)
             }
         }
+    }
+
+    private fun getVolumePercent(am: AudioManager?): Int {
+        if (am == null) return 50
+        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, max)
+        return (cur * 100) / max
     }
 
     private fun handleRemoteCommand(cmd: String) {
