@@ -1,0 +1,120 @@
+<!doctype html><html lang="zh-CN" translate="no"><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width">
+<title>更多应用</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0c0e14;
+  --fg:#f7f8fa;
+  --muted:#b8c2d9;
+  --ring:#f6d379;
+}
+*{box-sizing:border-box;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:"Noto Sans CJK SC","Noto Sans CJK TC",sans-serif;overflow:hidden;letter-spacing:.03em}
+body{
+  background:
+    radial-gradient(900px 560px at 14% -8%,rgba(59,108,214,.2),transparent 65%),
+    radial-gradient(700px 500px at 92% 105%,rgba(196,118,62,.1),transparent 62%),
+    var(--bg);
+  display:flex;flex-direction:column;padding:4.2vh 4vw 4.6vh;gap:3.6vh;
+}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:5.2vh;font-weight:800;letter-spacing:.04em}
+#back{
+  all:unset;cursor:pointer;display:flex;align-items:center;gap:1vw;
+  font-size:3.2vh;font-weight:800;padding:1.6vh 2.4vw;border-radius:999px;
+  background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;
+  border:.4vh solid rgba(255,255,255,.18);
+  box-shadow:0 1vh 2.4vh rgba(0,0,0,.38);
+  transition:transform .16s,border-color .16s,box-shadow .16s;
+}
+#back svg{width:3.8vh;height:3.8vh}
+#back:hover,#back:focus{border-color:var(--ring);box-shadow:0 0 0 .4vh rgba(246,211,121,.3),0 1.4vh 3vh rgba(0,0,0,.5);transform:scale(1.04)}
+
+main{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:2.8vh 2vw;min-height:0}
+
+button.card{
+  all:unset;box-sizing:border-box;cursor:pointer;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:space-between;
+  border-radius:2.8vh;padding:3.2vh 2.4vw 3.4vh;color:#fff;
+  background:
+    radial-gradient(120% 100% at 92% 6%,var(--glow),transparent 62%),
+    linear-gradient(155deg,var(--bg1),var(--bg2));
+  border:.32vh solid rgba(255,255,255,.11);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 1.6vh 3.8vh rgba(0,0,0,.42);
+  transition:transform .18s cubic-bezier(.2,.8,.2,1),border-color .18s,box-shadow .18s;
+}
+button.card:focus,button.card:hover{
+  transform:scale(1.032) translateY(-.3vh);
+  border-color:var(--ring);
+  box-shadow:0 0 0 .55vh rgba(246,211,121,.3),0 2.4vh 5.4vh rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.28);
+  z-index:2;
+}
+.badge{
+  width:9.4vh;height:9.4vh;border-radius:2.3vh;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--accent);
+  box-shadow:0 1.2vh 2.6vh rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.32);
+  position:relative;z-index:2;
+}
+.badge svg{width:5.4vh;height:5.4vh}
+.meta{position:relative;z-index:2}
+.title{display:block;font-size:5vh;font-weight:800;line-height:1.15;letter-spacing:.03em}
+.sub{display:block;font-size:2.45vh;font-weight:500;color:rgba(240,244,255,.78);margin-top:.7vh}
+</style>
+
+<header>
+  <button id="back" type="button" onclick="location.href='/'">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+    返回主页
+  </button>
+  <h1>更多应用</h1>
+</header>
+
+<main id="g">
+  <button class="card" type="button" data-go="https://www.iqiyi.com/" style="--bg1:#123322;--bg2:#0d1a14;--glow:rgba(34,197,94,.32);--accent:linear-gradient(135deg,#16a34a,#15803d)">
+    <span class="badge"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="18" width="36" height="22" rx="3"/><path d="M6 18l5-9h8l-5 9M19 18l5-9h8l-5 9M32 18l5-9h5l-1 9"/><path d="M20 24l9 5-9 5z" fill="#fff"/></svg></span>
+    <span class="meta"><span class="title">爱奇艺</span><span class="sub">网页版视频</span></span>
+  </button>
+
+  <button class="card" type="button" data-go="https://v.qq.com/" style="--bg1:#332112;--bg2:#1a130e;--glow:rgba(245,158,11,.34);--accent:linear-gradient(135deg,#d97706,#b45309)">
+    <span class="badge"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="18"/><path d="M19 15v18l15-9z" fill="#fff"/></svg></span>
+    <span class="meta"><span class="title">腾讯视频</span><span class="sub">网页版视频</span></span>
+  </button>
+
+  <button class="card" type="button" data-go="https://www.youku.com/" style="--bg1:#132845;--bg2:#0d1626;--glow:rgba(56,189,248,.34);--accent:linear-gradient(135deg,#0284c7,#0369a1)">
+    <span class="badge"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="9" width="38" height="30" rx="7"/><path d="M20 17v14l12-7z" fill="#fff"/></svg></span>
+    <span class="meta"><span class="title">优酷</span><span class="sub">网页版视频</span></span>
+  </button>
+
+  <button class="card" type="button" data-go="https://www.mgtv.com/" style="--bg1:#361e12;--bg2:#1b120e;--glow:rgba(249,115,22,.34);--accent:linear-gradient(135deg,#ea580c,#c2410c)">
+    <span class="badge"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 6c10 0 16 8 16 18s-7 18-16 18S8 34 8 24 14 6 24 6z"/><path d="M24 6q2-4 8-3"/><path d="M15 29V21l5 6 4-6 4 6 5-6v8" stroke-width="2.2"/></svg></span>
+    <span class="meta"><span class="title">芒果TV</span><span class="sub">网页版视频</span></span>
+  </button>
+
+  <button class="card" type="button" data-go="/c/kodi" data-act="1" style="--bg1:#122f2d;--bg2:#0d1a1a;--glow:rgba(45,212,191,.3);--accent:linear-gradient(135deg,#0d9488,#0f766e)">
+    <span class="badge"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h14l4 5h18v21H6z"/><path d="M21 23l8 4.5-8 4.5z" fill="#fff"/></svg></span>
+    <span class="meta"><span class="title">本地影片</span><span class="sub">打开播放器主页</span></span>
+  </button>
+
+  <button class="card" type="button" data-go="/wifi" style="--bg1:#162742;--bg2:#0f1626;--glow:rgba(96,165,250,.32);--accent:linear-gradient(135deg,#2563eb,#1d4ed8)">
+    <span class="badge"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21a21 21 0 0 1 30 0M15 27a13 13 0 0 1 18 0M21 33a5 5 0 0 1 6 0"/><circle cx="24" cy="38" r="2.2" fill="#fff"/></svg></span>
+    <span class="meta"><span class="title">网络设置</span><span class="sub">查看与连接 Wi-Fi</span></span>
+  </button>
+</main>
+
+<script>
+const cards=[...document.querySelectorAll('button.card')];
+cards[0].focus();
+cards.forEach(c=>c.addEventListener('click',()=>{if(c.dataset.act)fetch(c.dataset.go);else location.href=c.dataset.go}));
+addEventListener('keydown',e=>{
+  if(e.key==='Escape'||e.key==='Backspace'){e.preventDefault();location.href='/';return}
+  let i=cards.indexOf(document.activeElement);if(i<0)i=0;const C=3;let n=i;
+  if(e.key==='ArrowRight')n=Math.min(i+1,cards.length-1);
+  else if(e.key==='ArrowLeft')n=Math.max(i-1,0);
+  else if(e.key==='ArrowDown')n=Math.min(i+C,cards.length-1);
+  else if(e.key==='ArrowUp')n=Math.max(i-C,0);
+  else return;
+  e.preventDefault();cards[n].focus();
+});
+</script>
+</html>

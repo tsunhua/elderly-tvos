@@ -1,0 +1,179 @@
+<!doctype html><html lang="zh-CN" translate="no"><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width">
+<title>网络与 Wi-Fi</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0c0e14;
+  --fg:#f7f8fa;
+  --muted:#b8c2d9;
+  --ring:#f6d379;
+}
+*{box-sizing:border-box;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:"Noto Sans CJK SC","Noto Sans CJK TC",sans-serif;overflow:hidden;letter-spacing:.03em}
+body{
+  background:
+    radial-gradient(900px 560px at 14% -8%,rgba(59,130,246,.2),transparent 65%),
+    var(--bg);
+  display:flex;flex-direction:column;
+}
+header{
+  flex:none;display:flex;align-items:center;gap:1.6vw;
+  padding:2vh 2.8vw 1.8vh;
+  border-bottom:1px solid rgba(255,255,255,.08);
+  background:rgba(12,14,20,.84);
+}
+#back{
+  all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:.7vw;
+  font-size:2.8vh;font-weight:800;padding:1.1vh 1.8vw;border-radius:999px;
+  background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;
+  border:.32vh solid rgba(255,255,255,.18);
+}
+#back svg{width:3.2vh;height:3.2vh}
+#back:hover,#back:focus{border-color:var(--ring);transform:scale(1.04)}
+h1{margin:0;font-size:4vh;font-weight:800}
+#scan{
+  all:unset;cursor:pointer;margin-left:auto;font-size:2.5vh;font-weight:800;
+  padding:1.1vh 2vw;border-radius:999px;
+  background:rgba(255,255,255,.09);color:#fff;border:.3vh solid rgba(255,255,255,.15);
+}
+#scan:hover,#scan:focus{border-color:var(--ring);background:rgba(255,255,255,.15)}
+
+main{flex:1;display:grid;grid-template-columns:1fr 1.1fr;gap:2.2vw;padding:2.4vh 2.8vw 2.8vh;min-height:0}
+.panel{
+  background:linear-gradient(160deg,#161c2b,#10141f);
+  border:1px solid rgba(255,255,255,.1);border-radius:2.4vh;
+  padding:2.4vh 2vw;display:flex;flex-direction:column;gap:1.8vh;min-height:0;overflow:hidden;
+}
+.panel h2{margin:0;font-size:3vh;font-weight:800;color:#e2e8f0}
+
+.status-card{
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);
+  border-radius:1.8vh;padding:1.8vh 1.6vw;display:flex;flex-direction:column;gap:1vh;flex:none;
+}
+.st-top{display:flex;align-items:center;justify-content:space-between;gap:1vw}
+.badge{
+  display:inline-flex;align-items:center;gap:.6vw;
+  padding:.5vh 1.1vw;border-radius:999px;font-size:2.1vh;font-weight:800;
+  background:rgba(22,163,74,.2);color:#86efac;border:1px solid rgba(134,239,172,.35);
+}
+.badge.off{background:rgba(220,38,38,.22);color:#fca5a5;border-color:rgba(252,165,165,.35)}
+.badge i{width:1vh;height:1vh;border-radius:50%;background:currentColor}
+.ssid{font-size:3.6vh;font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kv{display:flex;gap:2vw;font-size:2.2vh;color:var(--muted)}
+.kv b{color:#fff}
+
+.form{display:flex;flex-direction:column;gap:1.2vh;flex:1;justify-content:flex-end;min-height:0}
+.form label{font-size:2.2vh;color:var(--muted);font-weight:700}
+input{
+  width:100%;font-size:2.5vh;font-weight:600;padding:1.3vh 1.3vw;border-radius:1.4vh;
+  border:.3vh solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#fff;outline:none;
+}
+input:focus{border-color:var(--ring);background:rgba(255,255,255,.12)}
+#connbtn{
+  all:unset;cursor:pointer;text-align:center;font-size:2.8vh;font-weight:800;
+  padding:1.5vh 2vw;border-radius:1.6vh;margin-top:.6vh;
+  background:linear-gradient(135deg,#16934a,#11753b);color:#fff;border:.32vh solid rgba(134,239,172,.3);
+}
+#connbtn:hover,#connbtn:focus{border-color:var(--ring);filter:brightness(1.1)}
+#msg{font-size:2.2vh;font-weight:700;min-height:2.8vh;color:#fde68a}
+
+#list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:1.2vh;padding-right:.4vw}
+#list::-webkit-scrollbar{width:8px}
+#list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:99px}
+button.net{
+  all:unset;box-sizing:border-box;cursor:pointer;
+  display:flex;align-items:center;justify-content:space-between;gap:1.2vw;
+  padding:1.8vh 1.6vw;border-radius:1.6vh;
+  background:rgba(255,255,255,.05);border:.3vh solid rgba(255,255,255,.09);
+  font-size:2.8vh;font-weight:700;color:#fff;
+}
+button.net.active{background:rgba(37,99,235,.22);border-color:rgba(96,165,250,.45)}
+button.net:hover,button.net:focus{border-color:var(--ring);background:rgba(255,255,255,.1)}
+.sig{font-size:2.2vh;color:var(--muted);flex:none}
+.net.active .sig{color:#93c5fd;font-weight:800}
+</style>
+
+<header>
+  <button id="back" type="button" onclick="location.href='/'">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+    返回主页
+  </button>
+  <h1>网络与 Wi-Fi</h1>
+  <button id="scan" type="button" onclick="refresh(true)">刷新列表</button>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>当前网络</h2>
+    <div class="status-card">
+      <div class="st-top">
+        <div class="ssid" id="curSsid">—</div>
+        <div class="badge" id="badge"><i></i><span id="btxt">检查中</span></div>
+      </div>
+      <div class="kv">
+        <span>信号：<b id="curSig">—</b></span>
+        <span>电视 IP：<b id="curIp">—</b></span>
+      </div>
+    </div>
+
+    <div class="form">
+      <h2>连接新 Wi-Fi</h2>
+      <label for="fSsid">Wi-Fi 名称</label>
+      <input id="fSsid" placeholder="点右侧列表选择，或手动输入">
+      <label for="fPwd">Wi-Fi 密码（无密码可留空）</label>
+      <input id="fPwd" type="password" placeholder="输入密码">
+      <button id="connbtn" type="button" onclick="connectWifi()">连接这个 Wi-Fi</button>
+      <div id="msg"></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>附近的 Wi-Fi</h2>
+    <div id="list"></div>
+  </section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+function sigLabel(n){return n>=70?'强':n>=45?'良好':'弱'}
+async function refresh(rescan){
+  $('btxt').textContent = rescan ? '扫描中…' : '检查中';
+  try{
+    const d = await (await fetch('/api/wifi/status' + (rescan?'?rescan=1':''))).json();
+    $('badge').classList.toggle('off', !d.connected);
+    $('btxt').textContent = d.connected ? '已连接' : '未连接';
+    $('curSsid').textContent = d.ssid || '未连接';
+    $('curSig').textContent = d.connected ? `${sigLabel(d.signal)} (${d.signal}%)` : '—';
+    $('curIp').textContent = d.ip || '—';
+    $('list').innerHTML = (d.networks||[]).length ? d.networks.map(n => `
+      <button class="net ${n.active?'active':''}" type="button" onclick="pick('${esc(n.ssid)}',${n.saved?1:0},${n.active?1:0})">
+        <span>${esc(n.ssid)}</span>
+        <span class="sig">${n.active ? '已连接 · ' : (n.saved ? '已记住 · 点此直连 · ' : '')}${n.signal}%</span>
+      </button>`).join('') : '<div style="font-size:2.4vh;color:#9eabca;padding:2vh 0">暂未扫描到其他 Wi-Fi</div>';
+  }catch(e){
+    $('badge').classList.add('off'); $('btxt').textContent = '读取失败';
+  }
+}
+function pick(ssid, saved, active){
+  $('fSsid').value = ssid; $('fPwd').value = '';
+  if(active){ $('msg').textContent = '当前已经连着「' + ssid + '」了'; return; }
+  if(saved){ connectWifi(); return; }
+  $('fPwd').focus(); $('msg').textContent = '请输入密码后点下方按钮连接';
+}
+async function connectWifi(){
+  const ssid = $('fSsid').value.trim(), pwd = $('fPwd').value;
+  if(!ssid){ $('msg').textContent = '请先选择或输入 Wi-Fi 名称'; return; }
+  $('msg').textContent = '正在连接「' + ssid + '」…';
+  try{
+    const d = await (await fetch(`/api/wifi/connect?ssid=${encodeURIComponent(ssid)}&pwd=${encodeURIComponent(pwd)}`)).json();
+    $('msg').textContent = d.msg || (d.ok ? '连接成功' : '连接失败');
+    if(d.ok) setTimeout(() => refresh(false), 1500);
+  }catch(e){ $('msg').textContent = '连接请求失败'; }
+}
+addEventListener('keydown', e => {
+  if(e.key==='Escape' && document.activeElement.tagName!=='INPUT'){ e.preventDefault(); location.href='/'; }
+});
+refresh(true);
+</script>
+</html>

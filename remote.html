@@ -1,0 +1,147 @@
+<!doctype html><html lang="zh-CN" translate="no"><meta charset="utf-8"><meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#0e1424"><title>电视遥控</title>
+<style>
+:root{color-scheme:dark;--nav:#2f6bff;--play:#1f9d57;--seek:#5b5fe0;--vol:#b35f00;--view:#8a4fd6;--aux:#3a4565;--danger:#c93a4a;--bg:#0e1424;--card:#171f36}
+html,body,button,*{touch-action:manipulation;-webkit-touch-callout:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;background:var(--bg);color:#fff;font-family:-apple-system,"PingFang SC","Noto Sans CJK SC",sans-serif;letter-spacing:.04em}
+body{padding:max(14px,env(safe-area-inset-top)) 14px max(24px,env(safe-area-inset-bottom));max-width:560px;margin:auto}
+h1{font-size:26px;margin:4px 4px 12px;display:flex;align-items:center;gap:10px}
+h1 i{width:12px;height:12px;border-radius:50%;background:#1f9d57;box-shadow:0 0 0 4px #1f9d5744}h1 i.off{background:#c93a4a;box-shadow:0 0 0 4px #c93a4a44}
+h2{font-size:17px;margin:20px 6px 8px;color:#9fb0d8;font-weight:700}
+.g{display:grid;gap:10px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}
+button{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;color:#fff;background:var(--c,var(--aux));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+ min-height:78px;border-radius:20px;font-size:21px;font-weight:800;line-height:1.1;box-shadow:inset 0 -5px 0 #0003;transition:transform .08s,filter .08s}
+button:active{transform:scale(.95);filter:brightness(.8)}
+button svg{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}button svg .f{fill:#fff;stroke:none}
+.wide{grid-column:1/-1;flex-direction:row;gap:14px;font-size:24px}.big{min-height:96px;font-size:28px}
+.nav{--c:var(--nav)}.play{--c:var(--play)}.seek{--c:var(--seek)}.vol{--c:var(--vol)}.view{--c:var(--view)}.aux{--c:var(--aux)}.danger{--c:var(--danger)}
+.app{background:var(--card);min-height:84px;font-size:20px;border:2px solid #26304f;box-shadow:none;gap:4px}.app b{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:var(--c)}
+.txt{display:flex;gap:10px}.txt input{flex:1;min-width:0;font-size:20px;padding:0 16px;height:64px;border-radius:18px;border:2px solid #26304f;background:var(--card);color:#fff;outline:none;user-select:text;-webkit-user-select:text}
+.txt input:focus{border-color:var(--nav)}.txt button{min-height:64px;width:96px;font-size:21px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.pad button{min-height:84px}.pad .ok{--c:var(--play);font-size:26px}
+#toast{position:fixed;left:50%;bottom:30px;transform:translate(-50%,40px);background:#fffe;color:#111;padding:10px 20px;border-radius:30px;font-weight:800;opacity:0;transition:.2s;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+.pw{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}.pw button{min-height:60px;font-size:19px;flex-direction:row;gap:8px;background:#26304f}.pw .danger{--c:var(--danger)}
+.dpad{position:relative;width:min(78vw,320px);aspect-ratio:1;margin:8px auto 14px;border-radius:50%;background:radial-gradient(circle,#1d2745 0,#141b31 100%);border:3px solid #26304f;box-shadow:0 10px 30px #0008, inset 0 0 0 10px #0e1424}
+.dpad button{position:absolute;background:none;box-shadow:none;min-height:0;width:34%;height:30%;border-radius:20px;--c:none}
+.dpad button svg{width:42px;height:42px;stroke:#cfd9ff}.dpad button:active{background:#2f6bff55;filter:none}
+.dpad .u{top:6%;left:33%}.dpad .d{bottom:6%;left:33%}.dpad .l{left:5%;top:35%}.dpad .r{right:5%;top:35%}
+.dpad .ok{left:31%;top:31%;width:38%;height:38%;border-radius:50%;background:var(--play);font-size:26px;box-shadow:inset 0 -5px 0 #0003,0 4px 14px #0006}.dpad .ok:active{background:#17804a}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}.row3 button{min-height:84px;border-radius:50px}
+.rock{display:flex;flex-direction:column;border-radius:46px;overflow:hidden;background:var(--c);box-shadow:inset 0 -5px 0 #0003}.rock button{background:none;box-shadow:none;border-radius:0;min-height:74px;flex-direction:row;gap:8px;font-size:20px}.rock button:active{background:#0004;filter:none;transform:none}.rock hr{margin:0;border:0;height:2px;background:#fff3}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.two .rock{--c:var(--vol)}.two .rock.f{--c:var(--aux)}
+.top{display:flex;align-items:center}.top h1{flex:1}.pwr{min-height:52px;width:52px;border-radius:50%;--c:#26304f;box-shadow:none}.pwr svg{width:26px;height:26px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#141b31;border:2px solid #26304f;border-radius:22px;padding:5px;margin:4px 0 14px}
+.tabs button{min-height:58px;border-radius:17px;font-size:21px;background:none;box-shadow:none;flex-direction:row;gap:8px;color:#c3cde8}.tabs button svg{width:26px;height:26px;stroke:#c3cde8}
+.tabs button.on{background:var(--nav);color:#fff}.tabs button.on svg{stroke:#fff}
+body.tp #rc{display:none}body:not(.tp) #tp{display:none}
+#pad{position:relative;height:min(44vh,400px);border-radius:26px;background:linear-gradient(160deg,#1b2545,#121a30);border:3px solid #2c3963;touch-action:none;display:flex;align-items:center;justify-content:center;text-align:center;color:#8f9dc6;font-size:19px;line-height:1.7;font-weight:700}
+#pad.act{border-color:#5b8cff}#pad b{color:#fff}
+.clk{display:grid;grid-template-columns:2fr 1fr;gap:10px;margin-top:12px}.clk button{min-height:84px;font-size:24px}
+.scr{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+</style>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-7h-6v7H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="i-vdown" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5"/></symbol>
+<symbol id="i-vup" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 9.5a3.5 3.5 0 0 1 0 5M19 7a7 7 0 0 1 0 10"/></symbol>
+<symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></symbol>
+<symbol id="i-zout" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6"/></symbol>
+<symbol id="i-zin" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M8 11h6M11 8v6"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path class="f" d="M3 5l8 7-8 7zM14 5h3.2v14H14zM19.5 5h3v14h-3z"/></symbol>
+<symbol id="i-rew" viewBox="0 0 24 24"><path class="f" d="M11 6.5v11l-8-5.5zM21 6.5v11l-8-5.5z"/></symbol>
+<symbol id="i-fwd" viewBox="0 0 24 24"><path class="f" d="M13 6.5v11l8-5.5zM3 6.5v11l8-5.5z"/></symbol>
+<symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M5 12l7 7 7-7"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+<symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></symbol>
+<symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/></symbol>
+<symbol id="i-pad" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 15h18M12 15v5"/></symbol>
+<symbol id="i-remote" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="8" r="2"/><path d="M10 14h4M10 17h4"/></symbol>
+<symbol id="i-redo" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-3-6.2M20 4v5h-5"/></symbol>
+</defs></svg>
+<div class="top"><h1><i id="dot"></i>电视遥控 <span id="now" style="font-size:18px;color:#9fb0d8;font-weight:600"></span></h1>
+<button class="pwr" onclick="if(confirm('确定要关机吗？'))c('off')" aria-label="关机"><svg><use href="#i-power"/></svg></button></div>
+
+<div class="tabs"><button id="tRc" class="on" onclick="mode(0)"><svg><use href="#i-remote"/></svg>遥控器</button><button id="tTp" onclick="mode(1)"><svg><use href="#i-pad"/></svg>触控板</button></div>
+<div id="tp">
+ <div id="pad"><div>手指在这里滑动 = <b>移动鼠标</b><br>轻点一下 = <b>点击</b><br>两根手指上下滑 = <b>翻页</b></div></div>
+ <div class="clk"><button class="play" onclick="mc('b=1')">点一下</button><button class="aux" onclick="mc('b=3')">右键</button></div>
+ <div class="scr"><button class="aux" onclick="mc('s=-3')"><svg><use href="#i-up"/></svg>往上翻</button><button class="aux" onclick="mc('s=3')"><svg><use href="#i-down"/></svg>往下翻</button></div>
+ <div class="row3" style="margin-top:10px">
+  <button class="nav" onclick="c('back')"><svg><use href="#i-back"/></svg>返回</button>
+  <button class="vol" onclick="c('vol_down')"><svg><use href="#i-vdown"/></svg>声音小</button>
+  <button class="vol" onclick="c('vol_up')"><svg><use href="#i-vup"/></svg>声音大</button>
+ </div>
+</div>
+<div id="rc">
+<div class="dpad">
+ <button class="u" onclick="c('up')"><svg><use href="#i-up"/></svg></button>
+ <button class="l" onclick="c('left')"><svg><use href="#i-left"/></svg></button>
+ <button class="ok" onclick="c('enter')">确定</button>
+ <button class="r" onclick="c('right')"><svg><use href="#i-right"/></svg></button>
+ <button class="d" onclick="c('down')"><svg><use href="#i-down"/></svg></button>
+</div>
+<div class="row3">
+ <button class="nav" onclick="c('back')"><svg><use href="#i-back"/></svg>返回</button>
+ <button class="nav" onclick="c('home')"><svg><use href="#i-home"/></svg>主页</button>
+ <button class="vol" id="mutebtn" onclick="toggleMute()"><svg><use href="#i-vup"/></svg><span>静音</span></button>
+</div>
+<div class="two" style="margin-top:12px">
+ <div class="rock"><button onclick="c('vol_up')"><svg style="width:28px;height:28px"><use href="#i-vup"/></svg>声音大</button><hr><button onclick="c('vol_down')"><svg style="width:28px;height:28px"><use href="#i-vdown"/></svg>声音小</button></div>
+ <div class="rock f"><button onclick="c('zoom_in')"><svg style="width:28px;height:28px"><use href="#i-zin"/></svg>字变大</button><hr><button onclick="c('zoom_out')"><svg style="width:28px;height:28px"><use href="#i-zout"/></svg>字变小</button></div>
+</div>
+
+<h2>想看什么？点一下</h2>
+<div class="g g3" id="apps"></div>
+
+<h2 id="ctxT">控制</h2>
+<div class="g g2" id="ctx"></div>
+
+<h2>在电视上打字</h2>
+<div class="txt"><input id="t" placeholder="先点电视上的输入框，再在这里打字" autocomplete="off"><button class="nav" onclick="send()">送出</button></div>
+
+</div>
+<div id="toast"></div>
+<script>
+["gesturestart","gesturechange","dblclick"].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
+const $=s=>document.querySelector(s),ico=n=>`<svg><use href="#i-${n}"/></svg>`;
+let tt;const toast=m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1100)};
+const c=n=>{navigator.vibrate&&navigator.vibrate(15);fetch('/c/'+n).then(()=>toast('已发送')).catch(()=>toast('连不上电视'))};
+function send(){const t=$('#t').value;if(!t)return;fetch('/type?t='+encodeURIComponent(t)).then(()=>{toast('已送出');$('#t').value=''})}
+$('#t').addEventListener('keydown',e=>{if(e.key==='Enter')send()});
+const APPS=[['live','电视直播','#2f6bff','电'],['bili','哔哩哔哩','#e8588a','B'],['iqiyi','爱奇艺','#1f9d57','爱'],['qq','腾讯视频','#e08a1e','腾'],['youku','优酷','#2f9dff','优'],['mgtv','芒果TV','#e0731e','芒'],['movie','电影','#3b6ea8','影'],['opera','潮剧','#a8324a','潮']];
+$('#apps').innerHTML=APPS.map(a=>`<button class="app" style="--c:${a[2]}" onclick="c('${a[0]}')"><b>${a[3]}</b>${a[1]}</button>`).join('');
+const B=(i,l,cmd,col,cls)=>`<button class="${col} ${cls||''}" onclick="c('${cmd}')">${ico(i)}${l}</button>`;
+const VIDEO=B('play','暂停 / 播放','space','play','big wide')+B('rew','后退','left','seek')+B('fwd','前进','right','seek')+B('full','满屏 / 退出','key_f','view','wide')+B('up','往上翻','pgup','aux')+B('down','往下翻','pgdn','aux');
+const CTX={home:['主页',''],live:['看电视',B('up','上一台','up','play','big wide')+B('down','下一台','down','play','big wide')+B('grid','换分类','right','view','wide')+B('full','放大 / 缩小','enter','view','wide')],
+ video:['看视频',VIDEO], kodi:['影片',B('play','暂停 / 播放','space','play','big wide')+B('rew','后退','left','seek')+B('fwd','前进','right','seek')],
+ web:['网页',B('up','往上翻','pgup','aux','wide')+B('down','往下翻','pgdn','aux','wide')]};
+const NAMES={bili:'哔哩哔哩',iqiyi:'爱奇艺',qq:'腾讯视频',youku:'优酷',mgtv:'芒果TV'};
+function which(u){try{const x=new URL(u),h=x.hostname;if(h==='localhost'||/^[\d.]+$/.test(h))return x.pathname.startsWith('/live')?'live':'home';
+ if(h.endsWith('bilibili.com'))return'bili';if(h.endsWith('iqiyi.com'))return'iqiyi';if(h.endsWith('qq.com'))return'qq';if(h.endsWith('youku.com'))return'youku';if(h.endsWith('mgtv.com'))return'mgtv';return'web'}catch(e){return'home'}}
+let last='';function render(k){if(k===last)return;last=k;const kk=(k==='live'||k==='home'||k==='web'||k==='kodi')?k:'video',d=CTX[kk];
+ $('#now').textContent=NAMES[k]||(k==='home'?'主页':k==='live'?'看电视':'');$('#ctxT').textContent='现在：'+(NAMES[k]||d[0])+' 的按钮';
+ $('#ctx').innerHTML=d[1]||'<div style="grid-column:1/-1;color:#9fb0d8;padding:6px 8px;font-size:18px">请点上面的图片，选想看的内容</div>'}
+function setMute(m){const b=$('#mutebtn');if(!b)return;b.style.background=m?'#c93242':'';b.querySelector('use').setAttribute('href',m?'#i-mute':'#i-vup');b.querySelector('span').textContent=m?'已静音':'静音'}
+function toggleMute(){navigator.vibrate&&navigator.vibrate(15);fetch('/c/mute',{cache:'no-store'}).then(r=>r.json()).then(d=>setMute(d.muted)).catch(()=>{})}
+async function tick(){try{const s=await (await fetch('/data/state',{cache:'no-store'})).json();$('#dot').className='';setMute(!!s.muted);render(s.kodi?'kodi':which(s.url||''))}catch(e){$('#dot').className='off'}}
+
+const mc=q=>{navigator.vibrate&&navigator.vibrate(12);fetch('/m?'+q).catch(()=>{})};
+function mode(t){document.body.classList.toggle('tp',!!t);$('#tRc').classList.toggle('on',!t);$('#tTp').classList.toggle('on',!!t);try{localStorage.rmode=t}catch(e){}}
+if(localStorage.rmode==='1')mode(1);
+(()=>{const P=$('#pad');let x=0,y=0,t0=0,moved=0,ax=0,ay=0,sy=0,n=0,busy=false;
+ const flush=()=>{if(busy)return;const dx=Math.round(ax),dy=Math.round(ay);if(!dx&&!dy)return;ax-=dx;ay-=dy;busy=true;
+  fetch(`/m?dx=${dx}&dy=${dy}`).catch(()=>{}).finally(()=>{busy=false;if(Math.abs(ax)>=1||Math.abs(ay)>=1)flush()})};
+ P.addEventListener('touchstart',e=>{e.preventDefault();n=e.touches.length;const p=e.touches[0];x=p.clientX;y=p.clientY;sy=y;t0=Date.now();moved=0;P.classList.add('act')},{passive:false});
+ P.addEventListener('touchmove',e=>{e.preventDefault();const p=e.touches[0],dx=p.clientX-x,dy=p.clientY-y;x=p.clientX;y=p.clientY;moved+=Math.abs(dx)+Math.abs(dy);
+  if(e.touches.length>1){n=2;const d=y-sy;if(Math.abs(d)>40){mc('s='+(d>0?-1:1));sy=y}return}
+  const v=Math.hypot(dx,dy),k=v>12?3.2:v>5?2.2:1.4;ax+=dx*k;ay+=dy*k;flush()},{passive:false});
+ P.addEventListener('touchend',e=>{e.preventDefault();if(e.touches.length)return;P.classList.remove('act');
+  if(n===1&&moved<10&&Date.now()-t0<350)mc('b=1')},{passive:false});
+})();
+render('home');setInterval(tick,1500);tick();
+</script></html>

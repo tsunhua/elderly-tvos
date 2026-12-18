@@ -1,0 +1,208 @@
+<!doctype html><html lang="zh-CN" translate="no"><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width">
+<title>电视</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0c0e14;
+  --fg:#f7f8fa;
+  --muted:#b8c2d9;
+  --ring:#f6d379;
+}
+*{box-sizing:border-box;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:"Noto Sans CJK SC","Noto Sans CJK TC",sans-serif;overflow:hidden;letter-spacing:.03em}
+body{
+  background:
+    radial-gradient(900px 560px at 14% -8%,rgba(59,108,214,.22),transparent 65%),
+    radial-gradient(700px 500px at 92% 105%,rgba(196,118,62,.12),transparent 62%),
+    var(--bg);
+  display:flex;flex-direction:column;padding:4.2vh 4vw 4.6vh;gap:3.6vh;
+}
+header{display:flex;justify-content:space-between;align-items:center}
+.timewrap{display:flex;align-items:baseline;gap:1.4vw}
+#ampm{font-size:3.6vh;font-weight:700;color:#dbe4f8;letter-spacing:.04em}
+#clock{font-size:7.6vh;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.01em;line-height:1;color:#fff}
+#date{font-size:3vh;font-weight:500;color:var(--muted);letter-spacing:.05em}
+.hdr-r{display:flex;align-items:center;gap:1.2vw}
+#wifi{
+  all:unset;cursor:pointer;display:flex;align-items:center;gap:.8vw;
+  font-size:2.6vh;font-weight:700;padding:1.4vh 1.8vw;border-radius:999px;
+  background:rgba(255,255,255,.07);color:#dbe7ff;
+  border:.38vh solid rgba(255,255,255,.12);
+  transition:transform .16s ease,background .16s ease,border-color .16s ease;
+}
+#wifi svg{width:3.2vh;height:3.2vh}
+#wifi i{width:1.1vh;height:1.1vh;border-radius:50%;background:#38d399;box-shadow:0 0 8px #38d399}
+#wifi.off i{background:#f87171;box-shadow:0 0 8px #f87171}
+#wifi:hover,#wifi:focus{background:rgba(37,99,235,.32);border-color:var(--ring);transform:scale(1.04)}
+#off{
+  all:unset;cursor:pointer;display:flex;align-items:center;gap:.9vw;
+  font-size:2.9vh;font-weight:700;padding:1.5vh 2.1vw;border-radius:999px;
+  background:rgba(255,255,255,.07);color:#eef2fa;
+  border:.38vh solid rgba(255,255,255,.12);
+  transition:transform .16s ease,background .16s ease,border-color .16s ease,box-shadow .16s ease;
+}
+#off svg{width:3.5vh;height:3.5vh;opacity:.9}
+#off:hover,#off:focus{background:#b92b3a;border-color:var(--ring);box-shadow:0 0 0 .35vh rgba(246,211,121,.28),0 1.2vh 3vh rgba(0,0,0,.45);transform:scale(1.04)}
+
+main{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr;gap:2.8vh 2vw;min-height:0}
+
+button.card{
+  all:unset;box-sizing:border-box;cursor:pointer;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:space-between;
+  border-radius:2.8vh;padding:3.2vh 2.4vw 3.4vh;color:#fff;
+  background:
+    radial-gradient(120% 100% at 92% 6%,var(--glow),transparent 62%),
+    linear-gradient(155deg,var(--bg1),var(--bg2));
+  border:.32vh solid rgba(255,255,255,.11);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 1.6vh 3.8vh rgba(0,0,0,.42);
+  transition:transform .18s cubic-bezier(.2,.8,.2,1),border-color .18s,box-shadow .18s;
+}
+button.card.wide{grid-column:span 2}
+button.card:focus,button.card:hover{
+  transform:scale(1.032) translateY(-.3vh);
+  border-color:var(--ring);
+  box-shadow:0 0 0 .55vh rgba(246,211,121,.3),0 2.4vh 5.4vh rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.28);
+  z-index:2;
+}
+
+.badge{
+  width:9.4vh;height:9.4vh;border-radius:2.3vh;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--accent);
+  box-shadow:0 1.2vh 2.6vh rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.32);
+  position:relative;z-index:2;
+}
+.badge svg{width:5.4vh;height:5.4vh}
+
+.wm{
+  position:absolute;right:-1.2vw;top:50%;transform:translateY(-50%);
+  width:24vh;height:24vh;opacity:.1;pointer-events:none;z-index:1;
+}
+button.card.wide .wm{width:32vh;height:32vh;right:2.4vw;opacity:.13}
+
+.meta{position:relative;z-index:2}
+.title{display:block;font-size:5.2vh;font-weight:800;line-height:1.15;letter-spacing:.03em;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.sub{display:block;font-size:2.55vh;font-weight:500;color:rgba(240,244,255,.82);margin-top:.8vh;letter-spacing:.04em}
+
+.live-pill{
+  position:absolute;top:3.2vh;right:2.4vw;z-index:2;
+  display:inline-flex;align-items:center;gap:.6vw;
+  padding:.8vh 1.3vw;border-radius:999px;
+  background:rgba(12,18,34,.55);border:1px solid rgba(255,255,255,.15);
+  font-size:2.2vh;font-weight:700;color:#dbe7ff;letter-spacing:.06em;
+}
+.live-pill i{width:1.1vh;height:1.1vh;border-radius:50%;background:#38d399;box-shadow:0 0 10px #38d399}
+
+#dlg{position:fixed;inset:0;background:rgba(6,8,14,.82);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;z-index:9}
+#dlg.on{display:flex}
+#dlg .box{
+  background:linear-gradient(160deg,#1b2234,#121724);
+  border:.3vh solid rgba(255,255,255,.14);border-radius:3.2vh;
+  padding:5.5vh 5vw;text-align:center;box-shadow:0 3vh 8vh rgba(0,0,0,.7);
+}
+#dlg h2{margin:0 0 4.5vh;font-size:5.6vh;font-weight:800;letter-spacing:.04em}
+#dlg .row{display:flex;gap:2.6vw;justify-content:center}
+#dlg button{
+  all:unset;cursor:pointer;font-size:4.2vh;font-weight:800;
+  padding:2.2vh 4vw;border-radius:2vh;border:.5vh solid transparent;min-width:13vw;
+  transition:transform .14s,border-color .14s;
+}
+#dlg .yes{background:#b92b3a;color:#fff}
+#dlg .no{background:#2a344d;color:#fff}
+#dlg button:hover,#dlg button:focus{border-color:var(--ring);transform:scale(1.04)}
+</style>
+
+<header>
+  <div class="timewrap"><span id="ampm"></span><span id="clock"></span><span id="date"></span></div>
+  <div class="hdr-r">
+    <button id="wifi" type="button" onclick="location.href='/wifi'">
+      <i></i>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0M8.53 16.11a6 6 0 0 1 6.95 0M12 20h.01"/></svg>
+      <span id="wname">网络</span>
+    </button>
+    <button id="off" type="button">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"><path d="M24 7v16"/><path d="M13 13a16 16 0 1 0 22 0"/></svg>
+      关机
+    </button>
+  </div>
+</header>
+
+<main id="g">
+  <button class="card wide" type="button" data-go="/live" style="--bg1:#17254a;--bg2:#0e1529;--glow:rgba(66,133,244,.42);--accent:linear-gradient(135deg,#3b82f6,#1d4ed8)">
+    <span class="live-pill"><i></i>直播中</span>
+    <span class="badge"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="4" fill="#fff"/><path d="M15 15a13 13 0 0 0 0 18M33 15a13 13 0 0 1 0 18M9 9a21 21 0 0 0 0 30M39 9a21 21 0 0 1 0 30"/></svg></span>
+    <svg class="wm" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><circle cx="24" cy="24" r="4" fill="#fff"/><path d="M15 15a13 13 0 0 0 0 18M33 15a13 13 0 0 1 0 18M9 9a21 21 0 0 0 0 30M39 9a21 21 0 0 1 0 30"/></svg>
+    <span class="meta"><span class="title">电视直播</span><span class="sub">电视频道与节目表</span></span>
+  </button>
+
+  <button class="card" type="button" data-go="/bili" style="--bg1:#381829;--bg2:#1b1018;--glow:rgba(244,114,158,.36);--accent:linear-gradient(135deg,#ec5d8b,#c73566)">
+    <span class="badge"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="14" width="36" height="24" rx="5"/><path d="M16 6l8 8 8-8M16 26v-4M32 26v-4"/><path d="M19 31q5 3.5 10 0"/></svg></span>
+    <svg class="wm" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><rect x="6" y="14" width="36" height="24" rx="5"/><path d="M16 6l8 8 8-8M16 26v-4M32 26v-4"/></svg>
+    <span class="meta"><span class="title">哔哩哔哩</span><span class="sub">精选视频与番剧</span></span>
+  </button>
+
+  <button class="card" type="button" data-go="/movie" style="--bg1:#2c2216;--bg2:#161310;--glow:rgba(229,160,59,.34);--accent:linear-gradient(135deg,#d98a2b,#a85d12)">
+    <span class="badge"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="38" height="28" rx="4"/><path d="M5 18h38M5 30h38M14 10v8M24 10v8M34 10v8M14 30v8M24 30v8M34 30v8"/><path d="M21 21l8 3-8 3z" fill="#fff"/></svg></span>
+    <svg class="wm" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><rect x="5" y="10" width="38" height="28" rx="4"/><path d="M5 18h38M5 30h38"/></svg>
+    <span class="meta"><span class="title">电影</span><span class="sub">本地收藏电影</span></span>
+  </button>
+
+  <button class="card" type="button" data-go="/opera" style="--bg1:#38171c;--bg2:#1a1013;--glow:rgba(224,82,99,.36);--accent:linear-gradient(135deg,#cf3c4f,#961f30)">
+    <span class="badge"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9h30v13c0 9.5-6.5 17-15 17S9 31.5 9 22z"/><path d="M16 19q3-3 6 0M26 19q3-3 6 0M16 28q8 7 16 0"/></svg></span>
+    <svg class="wm" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M9 9h30v13c0 9.5-6.5 17-15 17S9 31.5 9 22z"/><path d="M16 28q8 7 16 0"/></svg>
+    <span class="meta"><span class="title">潮剧</span><span class="sub">经典潮剧合集</span></span>
+  </button>
+
+  <button class="card" type="button" data-go="/more" style="--bg1:#1e2638;--bg2:#131824;--glow:rgba(148,163,184,.24);--accent:linear-gradient(135deg,#475569,#334155)">
+    <span class="badge"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="3.5"/><rect x="27" y="8" width="13" height="13" rx="3.5"/><rect x="8" y="27" width="13" height="13" rx="3.5"/><rect x="27" y="27" width="13" height="13" rx="3.5"/></svg></span>
+    <svg class="wm" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="1.6"><rect x="8" y="8" width="13" height="13" rx="3"/><rect x="27" y="8" width="13" height="13" rx="3"/><rect x="8" y="27" width="13" height="13" rx="3"/><rect x="27" y="27" width="13" height="13" rx="3"/></svg>
+    <span class="meta"><span class="title">更多</span><span class="sub">爱奇艺 · 腾讯 · 优酷等</span></span>
+  </button>
+</main>
+
+<div id="dlg"><div class="box"><h2>要关机吗？</h2><div class="row"><button class="no" id="no" type="button">不关</button><button class="yes" id="yes" type="button">关机</button></div></div></div>
+
+<script>
+const cards=[...document.querySelectorAll('button.card')];
+cards[0].focus();
+function clock(){
+  const d=new Date(), h=d.getHours(), m=String(d.getMinutes()).padStart(2,'0');
+  const ap=h<6?'凌晨':h<12?'上午':h<13?'中午':h<18?'下午':'晚上';
+  const h12=(h%12)||12;
+  document.getElementById('ampm').textContent=ap;
+  document.getElementById('clock').textContent=`${h12}:${m}`;
+  document.getElementById('date').textContent=d.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'});
+}
+clock();setInterval(clock,20000);
+function pollWifi(){
+  fetch('/api/wifi/status').then(r=>r.json()).then(d=>{
+    const w=document.getElementById('wifi'),n=document.getElementById('wname');
+    w.classList.toggle('off',!d.connected);
+    n.textContent=d.connected?(d.ssid||'已联网'):'未联网';
+  }).catch(()=>{});
+}
+pollWifi();setInterval(pollWifi,30000);
+cards.forEach(c=>c.addEventListener('click',()=>{if(c.dataset.act)fetch(c.dataset.go);else location.href=c.dataset.go}));
+const dlg=document.getElementById('dlg'),no=document.getElementById('no'),yes=document.getElementById('yes');
+function ask(){dlg.classList.add('on');no.focus()}
+function shut(){dlg.classList.remove('on');cards[0].focus()}
+document.getElementById('off').onclick=ask;
+no.onclick=shut;
+dlg.onclick=e=>{if(e.target===dlg)shut()};
+yes.onclick=()=>{fetch('/c/off');dlg.querySelector('h2').textContent='正在关机…'};
+addEventListener('keydown',e=>{
+  if(dlg.classList.contains('on')){
+    if(e.key==='Escape')shut();
+    else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();(document.activeElement===no?yes:no).focus()}
+    return;
+  }
+  let i=cards.indexOf(document.activeElement);if(i<0)i=0;let n=i;
+  if(e.key==='ArrowRight')n=Math.min(i+1,cards.length-1);
+  else if(e.key==='ArrowLeft')n=Math.max(i-1,0);
+  else if(e.key==='ArrowDown')n=(i===0?2:i===1?4:i);
+  else if(e.key==='ArrowUp')n=(i===2||i===3?0:i===4?1:i);
+  else return;
+  e.preventDefault();cards[n].focus();
+});
+</script>
+</html>

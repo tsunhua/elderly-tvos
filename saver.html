@@ -1,0 +1,114 @@
+<!doctype html><html lang="zh-CN" translate="no"><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width">
+<title>屏幕保护</title>
+<style>
+*{box-sizing:border-box;user-select:none}
+html,body{margin:0;height:100%;background:#080b12;color:#fff;font-family:"Noto Sans CJK SC","Noto Sans CJK TC",sans-serif;overflow:hidden;cursor:none}
+.bg{
+  position:fixed;inset:0;background-size:cover;background-position:center;
+  opacity:0;transition:opacity 1.8s ease;transform:scale(1.04);
+}
+.bg.on{opacity:1;animation:ken 32s ease-in-out infinite alternate}
+@keyframes ken{from{transform:scale(1.02)}to{transform:scale(1.1)}}
+.scrim{
+  position:fixed;inset:0;z-index:2;
+  background:linear-gradient(180deg,rgba(8,10,16,.22) 0%,rgba(8,10,16,.15) 45%,rgba(8,10,16,.76) 100%);
+}
+.overlay{
+  position:fixed;left:5vw;bottom:6.5vh;right:5vw;z-index:3;
+  display:flex;align-items:flex-end;justify-content:space-between;
+}
+.clockbox{display:flex;flex-direction:column;gap:1.2vh;text-shadow:0 4px 24px rgba(0,0,0,.72)}
+.row{display:flex;align-items:baseline;gap:1.6vw}
+#ampm{font-size:5.2vh;font-weight:700;color:rgba(255,255,255,.92);letter-spacing:.06em}
+#clock{font-size:14vh;font-weight:800;line-height:.95;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+#date{font-size:3.8vh;font-weight:600;color:rgba(240,245,255,.88);letter-spacing:.06em}
+.hint{
+  font-size:2.4vh;color:rgba(230,238,255,.72);font-weight:600;
+  background:rgba(10,14,24,.45);backdrop-filter:blur(8px);
+  padding:1.1vh 1.8vw;border-radius:999px;border:1px solid rgba(255,255,255,.14);
+}
+</style>
+<div class="bg" id="b0"></div>
+<div class="bg" id="b1"></div>
+<div class="scrim"></div>
+<div class="overlay">
+  <div class="clockbox">
+    <div class="row"><span id="ampm"></span><span id="clock"></span></div>
+    <div id="date"></div>
+  </div>
+  <div class="hint">移动鼠标或按键返回</div>
+</div>
+<script>
+const FALLBACKS = [
+  'radial-gradient(1200px 700px at 20% 20%,#1e3a5f,#0b1320 70%)',
+  'radial-gradient(1200px 700px at 80% 25%,#4a2545,#120d1a 70%)',
+  'radial-gradient(1200px 700px at 30% 80%,#1d4038,#0a1514 70%)',
+  'radial-gradient(1200px 700px at 75% 75%,#4a3219,#140f0a 70%)',
+  'radial-gradient(1200px 700px at 50% 15%,#273259,#0c101c 70%)'
+];
+let slot = 0, wpList = [], wpIdx = 0;
+
+function tickClock(){
+  const d = new Date(), h = d.getHours(), m = String(d.getMinutes()).padStart(2,'0');
+  const ap = h<6?'凌晨':h<12?'上午':h<13?'中午':h<18?'下午':'晚上';
+  document.getElementById('ampm').textContent = ap;
+  document.getElementById('clock').textContent = `${(h%12)||12}:${m}`;
+  document.getElementById('date').textContent = d.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'});
+}
+tickClock(); setInterval(tickClock, 10000);
+
+function showBg(url){
+  const next = 1 - slot;
+  const el = document.getElementById('b' + next), prev = document.getElementById('b' + slot);
+  const apply = (bgCss) => {
+    el.style.backgroundImage = bgCss;
+    el.classList.add('on'); prev.classList.remove('on');
+    slot = next;
+  };
+  if(url){
+    const im = new Image();
+    im.referrerPolicy = 'no-referrer';
+    im.onload = () => apply(`url("${url}")`);
+    im.onerror = () => apply(FALLBACKS[wpIdx % FALLBACKS.length]);
+    im.src = url;
+  } else {
+    apply(FALLBACKS[wpIdx % FALLBACKS.length]);
+  }
+}
+
+function nextWallpaper(){
+  wpIdx++;
+  if(wpList.length){
+    const u = wpList[wpIdx % wpList.length];
+    showBg(u);
+  } else {
+    showBg('');
+  }
+}
+
+fetch('/api/wallpapers').then(r=>r.json()).then(list => {
+  if(Array.isArray(list) && list.length){
+    wpList = list.sort(() => Math.random() - 0.5);
+    wpIdx = 0; showBg(wpList[0]);
+  } else {
+    showBg('');
+  }
+}).catch(() => showBg(''));
+setInterval(nextWallpaper, 30000);
+
+const armedAt = Date.now() + 1200;
+let mx = -1, my = -1;
+function wake(){
+  if(Date.now() < armedAt) return;
+  if(history.length > 1) history.back(); else location.href = '/';
+}
+addEventListener('mousedown', wake);
+addEventListener('keydown', wake);
+addEventListener('touchstart', wake);
+addEventListener('mousemove', e => {
+  if(Date.now() < armedAt) return;
+  if(mx < 0){ mx = e.clientX; my = e.clientY; return; }
+  if(Math.hypot(e.clientX - mx, e.clientY - my) > 25) wake();
+});
+</script>
+</html>

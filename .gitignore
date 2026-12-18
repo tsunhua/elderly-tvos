@@ -1,0 +1,9 @@
+# Third-party unpacked ad-blocker (download uBlock Origin Lite separately if needed)
+ubol/
+
+# Secrets / runtime artifacts
+private/
+*.log
+*.tmp
+__pycache__/
+.DS_Store

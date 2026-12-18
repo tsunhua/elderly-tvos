@@ -1,0 +1,310 @@
+<!doctype html><html lang="zh-CN" translate="no"><meta charset="utf-8"><meta name="google" content="notranslate"><meta name="viewport" content="width=device-width">
+<title>影音</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0c0e14;
+  --fg:#f7f8fa;
+  --muted:#b8c2d9;
+  --ring:#f6d379;
+}
+*{box-sizing:border-box;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:"Noto Sans CJK SC","Noto Sans CJK TC",sans-serif;overflow:hidden;letter-spacing:.03em}
+body{
+  background:
+    radial-gradient(900px 560px at 14% -8%,var(--ambient,rgba(217,138,43,.18)),transparent 65%),
+    var(--bg);
+  display:flex;flex-direction:column;
+}
+
+header{
+  flex:none;display:flex;align-items:center;gap:2vw;
+  padding:2.8vh 3.2vw 2.2vh;
+  border-bottom:1px solid rgba(255,255,255,.08);
+  background:rgba(12,14,20,.78);backdrop-filter:blur(10px);
+}
+#back{
+  all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:.8vw;
+  font-size:3vh;font-weight:800;padding:1.4vh 2.1vw;border-radius:999px;
+  background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;
+  border:.35vh solid rgba(255,255,255,.18);
+  transition:transform .14s,border-color .14s;
+}
+#back svg{width:3.4vh;height:3.4vh}
+#back:hover,#back:focus{border-color:var(--ring);transform:scale(1.04)}
+h1{margin:0;font-size:4.6vh;font-weight:800;letter-spacing:.04em}
+#count{
+  margin-left:auto;font-size:2.6vh;font-weight:600;color:var(--muted);
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);
+  padding:.9vh 1.6vw;border-radius:999px;
+}
+
+#scroller{flex:1;overflow-y:auto;padding:2.8vh 3.2vw 5vh}
+#scroller::-webkit-scrollbar{width:10px}
+#scroller::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:99px}
+
+#grid{display:grid;gap:2.4vh 1.8vw}
+body.movie #grid{grid-template-columns:repeat(4,1fr)}
+body.opera #grid{grid-template-columns:repeat(3,1fr)}
+
+button.item{
+  all:unset;box-sizing:border-box;cursor:pointer;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;justify-content:flex-end;
+  border-radius:2.2vh;color:#fff;
+  border:.32vh solid rgba(255,255,255,.11);
+  background:
+    radial-gradient(110% 90% at 90% 10%,var(--glow),transparent 65%),
+    linear-gradient(155deg,var(--c1),var(--c2));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 1.2vh 3vh rgba(0,0,0,.42);
+  transition:transform .16s cubic-bezier(.2,.8,.2,1),border-color .16s,box-shadow .16s;
+}
+body.movie button.item{aspect-ratio:2/3;padding:2.2vh 1.6vw}
+body.opera button.item{min-height:17vh;padding:2.4vh 1.8vw;justify-content:space-between}
+
+button.item:hover,button.item:focus{
+  transform:scale(1.035) translateY(-.3vh);
+  border-color:var(--ring);
+  box-shadow:0 0 0 .5vh rgba(246,211,121,.28),0 2vh 4.5vh rgba(0,0,0,.62);
+  z-index:2;
+}
+
+button.item img.poster{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;
+}
+button.item .scrim{
+  position:absolute;inset:0;z-index:1;
+  background:linear-gradient(180deg,rgba(10,12,18,.08) 32%,rgba(10,12,18,.88) 84%,rgba(10,12,18,.96) 100%);
+}
+.playdot{
+  position:relative;z-index:2;width:5.4vh;height:5.4vh;border-radius:1.5vh;
+  background:var(--badge);display:flex;align-items:center;justify-content:center;
+  box-shadow:0 .8vh 2vh rgba(0,0,0,.35);flex:none;
+}
+.playdot svg{width:2.8vh;height:2.8vh;fill:#fff}
+body.movie .has-poster .playdot{display:none}
+body.movie .no-poster{justify-content:space-between}
+
+.info{position:relative;z-index:2}
+.name{
+  display:block;font-weight:800;line-height:1.25;color:#fff;
+  text-shadow:0 2px 10px rgba(0,0,0,.6);
+}
+body.movie .name{font-size:3.3vh}
+body.opera .name{font-size:3.5vh}
+.sub{
+  display:block;font-size:2.15vh;font-weight:500;color:rgba(232,238,252,.82);
+  margin-top:.6vh;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+
+/* Full-window HTML5 player overlay */
+#player{
+  position:fixed;inset:0;background:#000;z-index:20;
+  display:none;flex-direction:column;justify-content:space-between;
+}
+#player.on{display:flex}
+#vid{position:absolute;inset:0;width:100%;height:100%;background:#000;object-fit:contain}
+.pbar-top,.pbar-bot{
+  position:relative;z-index:2;transition:opacity .25s ease;
+}
+#player.idle .pbar-top,#player.idle .pbar-bot{opacity:0;pointer-events:none}
+.pbar-top{
+  display:flex;align-items:center;gap:1.6vw;padding:2.6vh 3vw 4vh;
+  background:linear-gradient(180deg,rgba(0,0,0,.84),transparent);
+}
+#pback{
+  all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:.7vw;
+  font-size:2.8vh;font-weight:800;padding:1.2vh 2vw;border-radius:999px;
+  background:rgba(37,99,235,.92);color:#fff;border:.3vh solid rgba(255,255,255,.22);
+}
+#pback svg{width:3.2vh;height:3.2vh}
+#pback:hover,#pback:focus{border-color:var(--ring)}
+#ptitle{font-size:3.6vh;font-weight:800;text-shadow:0 2px 10px #000}
+
+.pbar-bot{
+  padding:4vh 3vw 2.8vh;
+  background:linear-gradient(0deg,rgba(0,0,0,.9) 0%,rgba(0,0,0,.55) 70%,transparent 100%);
+  display:flex;flex-direction:column;gap:1.8vh;
+}
+.prog-row{display:flex;align-items:center;gap:1.4vw}
+#ptime,#pdur{font-size:2.4vh;font-weight:700;font-variant-numeric:tabular-nums;color:#e2e8f0;min-width:6.5vw}
+#pdur{text-align:right}
+#seek{flex:1;height:1.8vh;accent-color:#3b82f6;cursor:pointer}
+.ctrls{display:flex;align-items:center;justify-content:center;gap:1.4vw}
+.ctrls button{
+  all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.7vw;
+  font-size:2.7vh;font-weight:800;padding:1.5vh 2.2vw;border-radius:1.6vh;
+  background:rgba(30,38,56,.9);color:#fff;border:.32vh solid rgba(255,255,255,.16);
+}
+.ctrls button.main{background:linear-gradient(135deg,#16934a,#11753b);padding:1.6vh 3vw;font-size:3vh}
+.ctrls button:hover,.ctrls button:focus{border-color:var(--ring);transform:scale(1.04)}
+
+#toast{
+  position:fixed;left:50%;bottom:6vh;transform:translateX(-50%);z-index:30;
+  background:rgba(15,20,34,.94);color:#fff;border:2px solid var(--ring);
+  padding:1.8vh 3vw;border-radius:999px;font-size:3vh;font-weight:800;
+  box-shadow:0 1.4vh 4vh rgba(0,0,0,.65);display:none;
+}
+#toast.on{display:block}
+</style>
+
+<header>
+  <button id="back" type="button" onclick="location.href='/'">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+    返回主页
+  </button>
+  <h1 id="heading">影音</h1>
+  <div id="count"></div>
+</header>
+
+<div id="scroller"><div id="grid"></div></div>
+
+<div id="player">
+  <video id="vid" autoplay playsinline></video>
+  <div class="pbar-top">
+    <button id="pback" type="button" onclick="closePlayer()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+      返回列表
+    </button>
+    <div id="ptitle"></div>
+  </div>
+  <div class="pbar-bot">
+    <div class="prog-row">
+      <span id="ptime">00:00</span>
+      <input id="seek" type="range" min="0" max="100" value="0" step="0.1">
+      <span id="pdur">00:00</span>
+    </div>
+    <div class="ctrls">
+      <button type="button" onclick="playStep(-1)">上一部</button>
+      <button type="button" onclick="seekBy(-15)">后退15秒</button>
+      <button class="main" id="ppbtn" type="button" onclick="togglePlay()">暂停</button>
+      <button type="button" onclick="seekBy(15)">前进15秒</button>
+      <button type="button" onclick="playStep(1)">下一部</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const KIND = location.pathname.startsWith('/opera') ? 'opera' : 'movie';
+const IS_MOVIE = KIND === 'movie';
+document.body.classList.add(KIND);
+document.title = IS_MOVIE ? '电影' : '潮剧';
+document.getElementById('heading').textContent = IS_MOVIE ? '电影' : '潮剧';
+document.documentElement.style.setProperty('--ambient', IS_MOVIE ? 'rgba(217,138,43,.2)' : 'rgba(207,60,79,.22)');
+
+let ITEMS = [], curIdx = -1, idleT = null;
+const grid = document.getElementById('grid');
+const player = document.getElementById('player');
+const vid = document.getElementById('vid');
+const seek = document.getElementById('seek');
+const ppbtn = document.getElementById('ppbtn');
+const toast = document.getElementById('toast');
+
+function showToast(msg){
+  toast.textContent = msg; toast.classList.add('on');
+  clearTimeout(toast.t); toast.t = setTimeout(() => toast.classList.remove('on'), 3500);
+}
+function fmt(s){
+  if(!isFinite(s)||s<0)return'00:00';
+  s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sc=s%60;
+  const p=n=>String(n).padStart(2,'0');
+  return h?`${h}:${p(m)}:${p(sc)}`:`${p(m)}:${p(sc)}`;
+}
+function wake(){
+  player.classList.remove('idle');
+  clearTimeout(idleT);
+  if(!vid.paused) idleT = setTimeout(() => player.classList.add('idle'), 3500);
+}
+function openItem(i){
+  const it = ITEMS[i]; if(!it) return;
+  curIdx = i;
+  if(!it.native){
+    showToast('正在打开「' + it.title + '」…');
+    fetch(`/c/play?t=${KIND}&f=${encodeURIComponent(it.file)}`);
+    return;
+  }
+  document.getElementById('ptitle').textContent = it.title + (it.sub ? ' · ' + it.sub : '');
+  vid.src = `/media/${KIND}/${encodeURIComponent(it.file)}`;
+  player.classList.add('on');
+  vid.play().catch(()=>{});
+  wake();
+}
+function closePlayer(){
+  vid.pause(); vid.removeAttribute('src'); vid.load();
+  player.classList.remove('on','idle');
+  const btn = grid.children[curIdx]; if(btn) btn.focus();
+}
+function togglePlay(){
+  if(vid.paused) vid.play().catch(()=>{}); else vid.pause();
+  wake();
+}
+function seekBy(d){
+  if(!isFinite(vid.duration)) return;
+  vid.currentTime = Math.max(0, Math.min(vid.duration, vid.currentTime + d));
+  wake();
+}
+function playStep(d){
+  if(!ITEMS.length) return;
+  let n = (curIdx + d + ITEMS.length) % ITEMS.length;
+  openItem(n);
+}
+
+vid.addEventListener('play', () => { ppbtn.textContent = '暂停'; wake(); });
+vid.addEventListener('pause', () => { ppbtn.textContent = '继续播放'; player.classList.remove('idle'); clearTimeout(idleT); });
+vid.addEventListener('timeupdate', () => {
+  if(!isFinite(vid.duration)) return;
+  document.getElementById('ptime').textContent = fmt(vid.currentTime);
+  document.getElementById('pdur').textContent = fmt(vid.duration);
+  seek.value = (vid.currentTime / vid.duration) * 100;
+});
+vid.addEventListener('ended', () => playStep(1));
+vid.addEventListener('click', togglePlay);
+player.addEventListener('mousemove', wake);
+seek.addEventListener('input', () => { if(isFinite(vid.duration)) vid.currentTime = (seek.value/100)*vid.duration; wake(); });
+
+addEventListener('keydown', e => {
+  if(player.classList.contains('on')){
+    wake();
+    if(e.key===' '||e.key==='Enter'){ e.preventDefault(); togglePlay(); }
+    else if(e.key==='ArrowLeft'){ e.preventDefault(); seekBy(-15); }
+    else if(e.key==='ArrowRight'){ e.preventDefault(); seekBy(15); }
+    else if(e.key==='Escape'||e.key==='Backspace'||(e.altKey&&e.key==='ArrowLeft')){ e.preventDefault(); closePlayer(); }
+    else if(e.key==='f'||e.key==='F'){ e.preventDefault(); if(document.fullscreenElement)document.exitFullscreen(); else player.requestFullscreen().catch(()=>{}); }
+    return;
+  }
+  if(e.key==='Escape'||e.key==='Backspace'){ e.preventDefault(); location.href='/'; return; }
+  const btns = [...grid.querySelectorAll('button.item')];
+  if(!btns.length) return;
+  let i = btns.indexOf(document.activeElement); if(i<0) i=0;
+  const C = IS_MOVIE ? 4 : 3;
+  let n = i;
+  if(e.key==='ArrowRight') n = Math.min(i+1, btns.length-1);
+  else if(e.key==='ArrowLeft') n = Math.max(i-1, 0);
+  else if(e.key==='ArrowDown') n = Math.min(i+C, btns.length-1);
+  else if(e.key==='ArrowUp') n = Math.max(i-C, 0);
+  else return;
+  e.preventDefault(); btns[n].focus(); btns[n].scrollIntoView({block:'nearest',behavior:'smooth'});
+});
+
+fetch('/api/media?t=' + KIND).then(r=>r.json()).then(list => {
+  ITEMS = list;
+  document.getElementById('count').textContent = `共 ${list.length} 部`;
+  const c1 = IS_MOVIE ? '#2c2216' : '#35171c';
+  const c2 = IS_MOVIE ? '#161310' : '#181013';
+  const glow = IS_MOVIE ? 'rgba(229,160,59,.3)' : 'rgba(224,82,99,.28)';
+  const badge = IS_MOVIE ? 'linear-gradient(135deg,#d98a2b,#a85d12)' : 'linear-gradient(135deg,#cf3c4f,#961f30)';
+  grid.innerHTML = list.map((it, i) => `
+    <button class="item ${it.poster?'has-poster':'no-poster'}" type="button" onclick="openItem(${i})"
+      style="--c1:${c1};--c2:${c2};--glow:${glow};--badge:${badge}">
+      ${it.poster ? `<img class="poster" src="${it.poster}" loading="lazy"><span class="scrim"></span>` : ''}
+      <span class="playdot"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>
+      <span class="info">
+        <span class="name">${it.title.replace(/</g,'&lt;')}</span>
+        ${it.sub ? `<span class="sub">${it.sub.replace(/</g,'&lt;')}</span>` : ''}
+      </span>
+    </button>`).join('');
+  if(grid.firstElementChild) grid.firstElementChild.focus();
+});
+</script>
+</html>
