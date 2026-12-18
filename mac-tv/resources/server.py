@@ -115,6 +115,7 @@ def toggle_mac_mute():
 # ---------- Config Store & IPTV ----------
 DEFAULT_BILI_CATS = [
     {"id": "hot", "name": "🔥 熱門精選", "keyword": "热门 精选 高能 必看"},
+    {"id": "politics", "name": "🏛️ 時事政治", "keyword": "时事 政治 国际 深度 解读"},
     {"id": "movie", "name": "🎬 電影解說", "keyword": "电影解说 高分电影 完整版"},
     {"id": "anime", "name": "⚡ 動漫番劇", "keyword": "动漫 新番 鬼畜 高燃混剪"},
     {"id": "game", "name": "🎮 遊戲電競", "keyword": "游戏 实况 电竞 攻略 集锦"},
@@ -178,6 +179,7 @@ CFG = {
     "biliCategories": list(DEFAULT_BILI_CATS),
     "customVideos": [],
     "dduanDomains": [],
+    "biliCookie": "",
     "lastRefreshTime": 0,
 }
 CACHED_CHANNELS = []
@@ -192,6 +194,9 @@ def load_config():
                 for k in CFG:
                     if k in loaded:
                         CFG[k] = loaded[k]
+                if not any(c.get("id") == "politics" for c in CFG.get("biliCategories") or []):
+                    CFG["biliCategories"].insert(1, {"id": "politics", "name": "🏛️ 時事政治", "keyword": "时事 政治 国际 深度 解读"})
+                    save_config_locked()
             except Exception:
                 pass
         else:
@@ -621,14 +626,23 @@ BILI_BAD = re.compile(r"性感|黑丝|白丝|丝袜|肉丝|蕾丝|擦边|内衣|
 BV_RE = re.compile(r"(BV[0-9A-Za-z]{10})")
 
 
+def bili_headers():
+    h = dict(BILI_H)
+    ck = (CFG.get("biliCookie") or "").strip()
+    if ck:
+        h["Cookie"] = ck
+    return h
+
+
 def bili_get(url):
-    if time.time() - BILI_INIT[0] > 1800:
+    h = bili_headers()
+    if "Cookie" not in h and time.time() - BILI_INIT[0] > 1800:
         try:
-            BILI_OP.open(urllib.request.Request("https://www.bilibili.com/", headers=BILI_H), timeout=6).read(200)
+            BILI_OP.open(urllib.request.Request("https://www.bilibili.com/", headers=h), timeout=6).read(200)
             BILI_INIT[0] = time.time()
         except Exception:
             pass
-    return json.loads(BILI_OP.open(urllib.request.Request(url, headers=BILI_H), timeout=8).read().decode("utf-8", "ignore"))
+    return json.loads(BILI_OP.open(urllib.request.Request(url, headers=h), timeout=8).read().decode("utf-8", "ignore"))
 
 
 def diversify_by_author(items, max_per_author=2, limit=24):
@@ -679,7 +693,8 @@ def bili_play_url(bvid, cid=0):
         cid = (v.get("data") or {}).get("cid") or 0
     if not cid:
         return ""
-    for qn in (64, 32, 16):
+    qns = (80, 64, 32, 16) if CFG.get("biliCookie") else (64, 32, 16)
+    for qn in qns:
         p = bili_get(f"https://api.bilibili.com/x/player/playurl?bvid={urllib.parse.quote(bvid)}&cid={cid}&qn={qn}&fnval=1&platform=html5&high_quality=1")
         durl = (p.get("data") or {}).get("durl") or []
         if durl and durl[0].get("url"):
@@ -920,6 +935,7 @@ class Handler(BaseHTTPRequestHandler):
                 "port": PORT,
                 "remoteUrl": f"http://{lan_ip()}:{PORT}/remote",
                 "channelCount": len(get_all_channels()),
+                "biliLoggedIn": bool(CFG.get("biliCookie")),
                 "dduanActive": DDUAN_ACTIVE,
                 "dduanLatency": DDUAN_LATENCY,
             })
@@ -1071,6 +1087,14 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/live/play":
             broadcast("play_channel", j)
             return self.send_json({"ok": True})
+
+        if path == "/api/bili/cookie":
+            ck = (j.get("cookie") or "").strip()
+            with CFG_LOCK:
+                CFG["biliCookie"] = ck
+                save_config_locked()
+            broadcast("config_updated")
+            return self.send_json({"ok": True, "loggedIn": bool(ck)})
 
         if path == "/api/bili/search_tv":
             q = (j.get("q") or "").strip()

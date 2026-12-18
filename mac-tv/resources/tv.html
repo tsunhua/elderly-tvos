@@ -237,6 +237,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(135deg
   <div class="subhdr">
     <button class="pill-btn" onclick="openView('home')">← 主頁</button>
     <h1>⚡ 哔哩哔哩</h1>
+    <button class="pill-btn" id="btnBiliLogin" onclick="openAccountLogin('bili')">登入 B 站</button>
     <span class="spacer"></span>
     <input id="biliQ" class="search-input" placeholder="搜 B 站影片…" onkeydown="if(event.key==='Enter')searchBili()">
     <button class="pill-btn" onclick="searchBili()">搜尋</button>
@@ -253,6 +254,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(135deg
   <div class="subhdr">
     <button class="pill-btn" onclick="openView('home')">← 主頁</button>
     <h1>▶ YouTube 精選</h1>
+    <button class="pill-btn" onclick="openAccountLogin('yt')">登入 YouTube</button>
     <span class="spacer"></span>
     <input id="ytQ" class="search-input" placeholder="搜 YouTube 影片或 24H 直播…" onkeydown="if(event.key==='Enter')searchYt()">
     <button class="pill-btn" onclick="searchYt()">搜尋</button>
@@ -339,6 +341,7 @@ async function loadMeta(){
     $('#bLive').textContent = cfg.totalChannels ? `🟢 ${cfg.totalChannels} 個可播頻道` : '⏳ 背景測活中…';
     $('#bDduan').textContent = '🟢 ' + (st.dduanActive||'dduanys.homes').replace(/^https?:\/\//,'');
     $('#bCustom').textContent = `🔥 ${(cfg.customVideos||[]).length} 部收藏`;
+    if($('#btnBiliLogin')) $('#btnBiliLogin').textContent = st.biliLoggedIn ? '🟢 B 站已登入' : '登入 B 站';
     if(st.remoteUrl && $('#qrUrl').textContent !== st.remoteUrl){
       $('#qrUrl').textContent = st.remoteUrl;
       $('#qrBox').innerHTML = '';
@@ -615,6 +618,7 @@ async function playBiliVideo(bvid, cid, title){
 /* ---------- YouTube ---------- */
 const YT_CATS = [
   ['台灣新聞直播 LIVE', '📺 台灣 24H 直播'],
+  ['時事 政治 國際 政論 深度分析', '🏛️ 時事政治'],
   ['華語流行 音樂 MV 4K', '🎵 華語音樂 MV'],
   ['concert live performance 4K music', '🎤 現場 Live'],
   ['lofi hip hop radio beats', '🎧 Lofi 專注音樂'],
@@ -666,6 +670,14 @@ function openYtPlayer(vid, title){
   const f=$('#ytFrame');
   f.style.display='block';
   f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}?autoplay=1&rel=0&playsinline=1`;
+}
+
+function openAccountLogin(site){
+  if(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.kuwanLogin){
+    window.webkit.messageHandlers.kuwanLogin.postMessage(site);
+  } else {
+    window.open(site==='bili'?'https://passport.bilibili.com/login':'https://accounts.google.com/ServiceLogin?service=youtube', '_blank');
+  }
 }
 
 /* ---------- Fullscreen Player ---------- */

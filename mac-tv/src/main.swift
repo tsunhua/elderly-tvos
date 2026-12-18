@@ -1,9 +1,11 @@
 import Cocoa
 import WebKit
 
-class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
+class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScriptMessageHandler {
     var window: NSWindow!
     var webView: WKWebView!
+    var loginWindow: NSWindow?
+    var loginWebView: WKWebView?
     var serverProcess: Process?
     let port = 18080
 
@@ -79,6 +81,8 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.delegate = self
 
         let config = WKWebViewConfiguration()
+        config.websiteDataStore = .default()
+        config.userContentController.add(self, name: "kuwanLogin")
         config.mediaTypesRequiringUserActionForPlayback = []
         config.allowsAirPlayForMediaPlayback = true
         config.preferences.setValue(true, forKey: "allowFileAccessFromFileURLs")
@@ -113,6 +117,62 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc func toggleFullScreenMode() {
         window.toggleFullScreen(nil)
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "kuwanLogin", let site = message.body as? String else { return }
+        openLoginWindow(site: site)
+    }
+
+    func openLoginWindow(site: String) {
+        let isBili = (site == "bili")
+        let targetUrl = isBili
+            ? "https://passport.bilibili.com/login"
+            : "https://accounts.google.com/ServiceLogin?service=youtube&continue=https://www.youtube.com/"
+        let title = isBili ? "登入哔哩哔哩（登入後關閉此視窗自動同步）" : "登入 YouTube（登入後關閉此視窗即可生效）"
+
+        let rect = NSRect(x: 0, y: 0, width: 960, height: 680)
+        let lw = NSWindow(
+            contentRect: rect,
+            styleMask: [.titled, .closable, .resizable],
+            backing: .buffered,
+            defer: false
+        )
+        lw.title = title
+        lw.center()
+        lw.delegate = self
+
+        let cfg = WKWebViewConfiguration()
+        cfg.websiteDataStore = .default()
+        let lv = WKWebView(frame: lw.contentView!.bounds, configuration: cfg)
+        lv.autoresizingMask = [.width, .height]
+        lv.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Safari/605.1.15"
+        lw.contentView?.addSubview(lv)
+        lv.load(URLRequest(url: URL(string: targetUrl)!))
+        lw.makeKeyAndOrderFront(nil)
+
+        loginWindow = lw
+        loginWebView = lv
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let closing = notification.object as? NSWindow, closing == loginWindow else { return }
+        syncBiliCookies()
+        loginWindow = nil
+        loginWebView = nil
+    }
+
+    func syncBiliCookies() {
+        WKWebsiteDataStore.default().httpCookieStore.getAllCookies { cookies in
+            let biliCookies = cookies.filter { $0.domain.contains("bilibili.com") }
+            guard biliCookies.contains(where: { $0.name == "SESSDATA" }) else { return }
+            let header = biliCookies.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
+            var req = URLRequest(url: URL(string: "http://127.0.0.1:\(self.port)/api/bili/cookie")!)
+            req.httpMethod = "POST"
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            req.httpBody = try? JSONSerialization.data(withJSONObject: ["cookie": header])
+            URLSession.shared.dataTask(with: req).resume()
+        }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
