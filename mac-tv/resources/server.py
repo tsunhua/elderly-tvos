@@ -119,6 +119,8 @@ DEFAULT_BILI_CATS = [
     {"id": "books", "name": "📚 讀書聽書", "keyword": "读书 听书 讲书 好书推荐 播客"},
     {"id": "usmovie", "name": "🎬 歐美電影", "keyword": "欧美电影 高分电影 影评 解说"},
     {"id": "usseries", "name": "📺 歐美劇集", "keyword": "美剧 英剧 欧美电视剧 推荐 解说"},
+    {"id": "cnmovie", "name": "🎞️ 華語港片", "keyword": "港片 华语电影 香港电影 港剧 经典 影评 解说"},
+    {"id": "jpkrmovie", "name": "🌸 日韓影劇", "keyword": "日剧 韩剧 日本电影 韩国电影 高分 推荐 解说"},
     {"id": "photo", "name": "📷 攝影創作", "keyword": "摄影 教学 相机评测 调色 构图"},
     {"id": "travel", "name": "✈️ 旅遊戶外", "keyword": "旅游 旅行 户外 露营 徒步 Vlog"},
     {"id": "music", "name": "🎵 音樂現場", "keyword": "音乐 MV Live 现场 华语 欧美"},
@@ -198,7 +200,7 @@ def load_config():
                 existing_cat_ids = {c.get("id") for c in (CFG.get("biliCategories") or [])}
                 added_cat = False
                 for dc in DEFAULT_BILI_CATS:
-                    if dc["id"] not in existing_cat_ids and dc["id"] in ("politics", "books", "usmovie", "usseries", "photo", "travel"):
+                    if dc["id"] not in existing_cat_ids and dc["id"] in ("politics", "books", "usmovie", "usseries", "cnmovie", "jpkrmovie", "photo", "travel"):
                         CFG["biliCategories"].insert(1, dict(dc))
                         added_cat = True
                 if added_cat:
