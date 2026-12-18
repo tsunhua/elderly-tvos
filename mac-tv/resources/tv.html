@@ -34,8 +34,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(135deg
 .pill-btn:hover,.pill-btn:focus,.pill-btn.on{background:linear-gradient(90deg,#3b82f6,#8b5cf6);border-color:var(--ring);transform:scale(1.03)}
 
 .home-body{flex:1;display:grid;grid-template-columns:2.25fr 1fr;gap:22px;min-height:0}
-.cards-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:18px;min-height:0}
-.card{all:unset;box-sizing:border-box;cursor:pointer;position:relative;overflow:hidden;border-radius:24px;padding:24px;
+.cards-grid{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:1.05fr 1fr;gap:16px;min-height:0}
+.card.span3{grid-column:span 3}
+.card.span2{grid-column:span 2}
+.card{all:unset;box-sizing:border-box;cursor:pointer;position:relative;overflow:hidden;border-radius:24px;padding:22px;
   display:flex;flex-direction:column;justify-content:flex-end;gap:6px;
   border:2px solid rgba(255,255,255,.18);box-shadow:0 14px 36px rgba(0,0,0,.42);
   transition:transform .16s cubic-bezier(.2,.8,.2,1),border-color .16s,box-shadow .16s}
@@ -43,7 +45,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(135deg
 .card.live{background:linear-gradient(135deg,#2563eb,#4f46e5,#6d28d9)}
 .card.dduan{background:linear-gradient(135deg,#059669,#0d9488,#0369a1)}
 .card.bili{background:linear-gradient(135deg,#ec4899,#9333ea)}
-.card.custom{background:linear-gradient(135deg,#f59e0b,#dc2626)}
+.card.yt{background:linear-gradient(135deg,#ef4444,#dc2626,#991b1b)}
+.card.custom{background:linear-gradient(135deg,#f59e0b,#ea580c)}
 .card .badge{position:absolute;top:20px;left:22px;font-size:14px;font-weight:700;padding:5px 12px;border-radius:999px;background:rgba(10,16,34,.45);border:1px solid rgba(255,255,255,.18)}
 .card .t{font-size:32px;font-weight:800;line-height:1.15;text-shadow:0 2px 10px rgba(0,0,0,.28)}
 .card .s{font-size:15px;color:rgba(255,255,255,.86);font-weight:500}
@@ -142,33 +145,40 @@ html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(135deg
       <button class="pill-btn" onclick="openView('live')">📺 直播</button>
       <button class="pill-btn" onclick="openView('dduan')">🎬 低端影視</button>
       <button class="pill-btn" onclick="openView('bili')">⚡ B站</button>
+      <button class="pill-btn" onclick="openView('yt')">▶ YouTube</button>
     </div>
   </div>
 
   <div class="home-body">
     <div class="cards-grid">
-      <button class="card live" onclick="openView('live')">
+      <button class="card live span3" onclick="openView('live')">
         <span class="badge" id="bLive">🟢 載入中…</span>
         <span class="t">📺 電視直播</span>
         <span class="s">台港 · 潮汕閩南 · 音樂 · 歐美日韓 24H 測活</span>
       </button>
 
-      <button class="card dduan" onclick="openView('dduan')">
+      <button class="card dduan span3" onclick="openView('dduan')">
         <span class="badge" id="bDduan">🟢 dduanys.homes</span>
         <span class="t">🎬 低端影視</span>
         <span class="s">高清電影 · 劇集 · 動漫 · 多線路與自動測域名</span>
       </button>
 
-      <button class="card bili" onclick="openView('bili')">
-        <span class="badge">⚡ 免登入零廣告</span>
-        <span class="t">⚡ 哔哩哔哩</span>
-        <span class="s">熱門 · 動漫 · 遊戲 · 科技 · 影評</span>
+      <button class="card bili span2" onclick="openView('bili')">
+        <span class="badge">⚡ 官方熱門</span>
+        <span class="t" style="font-size:28px">⚡ 哔哩哔哩</span>
+        <span class="s">熱門 · 動漫 · 遊戲 · 科技</span>
       </button>
 
-      <button class="card custom" onclick="openCustomVideos()">
+      <button class="card yt span2" onclick="openView('yt')">
+        <span class="badge">▶ 4K / 直播</span>
+        <span class="t" style="font-size:28px">▶ YouTube</span>
+        <span class="s">台灣直播 · 音樂 · 科技 · Vlog</span>
+      </button>
+
+      <button class="card custom span2" onclick="openCustomVideos()">
         <span class="badge" id="bCustom">🔥 0 部收藏</span>
-        <span class="t">⭐ 我的片單</span>
-        <span class="s">手機一鍵推送 BV 號與自定義影片直鏈</span>
+        <span class="t" style="font-size:28px">⭐ 我的片單</span>
+        <span class="s">手機一鍵推 BV / 直鏈</span>
       </button>
     </div>
 
@@ -239,9 +249,26 @@ html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(135deg
   </div>
 </section>
 
+<!-- 4.5 YouTube -->
+<section id="v-yt" class="view">
+  <div class="subhdr">
+    <button class="pill-btn" onclick="openView('home')">← 主頁</button>
+    <h1>▶ YouTube 精選</h1>
+    <span class="spacer"></span>
+    <input id="ytQ" class="search-input" placeholder="搜 YouTube 影片或 24H 直播…" onkeydown="if(event.key==='Enter')searchYt()">
+    <button class="pill-btn" onclick="searchYt()">搜尋</button>
+  </div>
+  <div class="catbar" id="ytCats"></div>
+  <div class="scroller" id="ytScroll">
+    <div id="ytStatus" style="text-align:center;color:var(--muted);padding:40px;font-size:18px;display:none"></div>
+    <div class="vgrid" id="ytGrid"></div>
+  </div>
+</section>
+
 <!-- 5. Video Player -->
 <section id="v-player" class="view">
   <video id="mainVideo" autoplay playsinline></video>
+  <iframe id="ytFrame" style="position:absolute;inset:0;width:100%;height:100%;border:0;display:none;background:#000" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
   <div id="playerMsg" class="center-msg" style="left:50%;top:50%;transform:translate(-50%,-50%)">正在載入影片…</div>
   <div class="p-top">
     <button class="pill-btn" onclick="closePlayer()">← 返回</button>
@@ -296,11 +323,12 @@ function openView(name){
   if(CUR_VIEW==='player' && name!=='player') stopMainPlayer();
   if(name!=='player') PREV_VIEW = name;
   CUR_VIEW = name;
-  ['home','live','dduan','bili','player'].forEach(k=>$('#v-'+k).classList.toggle('on', k===name));
+  ['home','live','dduan','bili','yt','player'].forEach(k=>$('#v-'+k).classList.toggle('on', k===name));
   if(name==='home'){ reportState('home','主頁'); loadMeta(); }
   if(name==='live'){ reportState('live', curLiveCh?curLiveCh.name:'電視直播'); initLiveView(); }
   if(name==='dduan'){ reportState('dduan','低端影視'); initDduanView(); }
   if(name==='bili'){ reportState('bili','哔哩哔哩'); initBiliView(); }
+  if(name==='yt'){ reportState('yt','YouTube 精選'); initYtView(); }
 }
 
 function openCustomVideos(){ biliOpenCustom=true; openView('bili'); }
@@ -585,6 +613,55 @@ async function playBiliVideo(bvid, cid, title){
   startMainStream(r.url, 'https://www.bilibili.com/');
 }
 
+/* ---------- YouTube ---------- */
+const YT_CATS = [
+  ['台灣新聞直播 LIVE', '📺 台灣 24H 直播'],
+  ['華語流行 音樂 MV 4K', '🎵 音樂 MV'],
+  ['lofi hip hop radio beats', '🎧 Lofi 背景音樂'],
+  ['科技 数码 评测 4K', '💻 科技數碼'],
+  ['電影解說 高分 影評', '🎬 電影影評'],
+  ['台灣 美食 探店 Vlog', '🍜 美食 Vlog'],
+  ['遊戲 實況 精華 4K', '🎮 遊戲電競'],
+  ['4K 紀錄片 自然 宇宙', '🌍 4K 紀錄片']
+];
+let ytCurCat = '';
+function initYtView(){
+  renderYtCats();
+  if(!ytCurCat) selectYtCat(YT_CATS[0][0]);
+}
+function renderYtCats(){
+  $('#ytCats').innerHTML = YT_CATS.map(([q,l])=>`<button class="chip ${q===ytCurCat?'on':''}" onclick="selectYtCat('${esc(q)}')">${l}</button>`).join('');
+}
+function selectYtCat(q){ ytCurCat=q; renderYtCats(); fetchYtList(q); }
+function searchYt(){ const q=$('#ytQ').value.trim(); if(!q) return; ytCurCat=''; renderYtCats(); fetchYtList(q); }
+async function fetchYtList(q){
+  $('#ytGrid').innerHTML=''; $('#ytStatus').textContent=`正在從 YouTube 載入「${q}」…`; $('#ytStatus').style.display='block';
+  try{
+    const r = await fetch('/api/yt/search?q='+encodeURIComponent(q)).then(r=>r.json());
+    const list = r.items||[];
+    if(!list.length){ $('#ytStatus').textContent='暫時載入不到 YouTube 影片，請確認網路可連 YouTube'; return; }
+    $('#ytStatus').style.display='none';
+    const g=$('#ytGrid');
+    list.forEach(v=>{
+      const btn=document.createElement('button'); btn.className='vcard';
+      btn.innerHTML=`<div class="thumb"><img src="${esc(v.pic)}" loading="lazy">${v.dur?`<span class="dur" style="${v.dur==='LIVE'?'background:#dc2626':''}">${esc(v.dur)}</span>`:''}</div><div class="meta"><div class="vt">${esc(v.title)}</div><div class="va">${esc(v.author)}</div></div>`;
+      btn.onclick=()=>openYtPlayer(v.id, v.title);
+      g.appendChild(btn);
+    });
+  }catch{ $('#ytStatus').textContent='載入失敗'; }
+}
+function openYtPlayer(vid, title){
+  openView('player');
+  $('#playerTitle').textContent = title || 'YouTube';
+  reportState('player', title || 'YouTube');
+  $('#mainVideo').style.display='none';
+  $('#playerMsg').classList.remove('on');
+  $('.p-bot').style.display='none';
+  const f=$('#ytFrame');
+  f.style.display='block';
+  f.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(vid)}?autoplay=1&rel=0&playsinline=1`;
+}
+
 /* ---------- Fullscreen Player ---------- */
 let pIdleT=null;
 function armPlayerHud(){
@@ -595,11 +672,17 @@ function armPlayerHud(){
 $('#v-player').addEventListener('mousemove', armPlayerHud);
 function openPlayer(url, title, ref){
   openView('player');
+  $('#ytFrame').style.display='none'; $('#ytFrame').src='about:blank';
+  $('#mainVideo').style.display='block';
+  $('.p-bot').style.display='flex';
   $('#playerTitle').textContent = title || '播放中';
   reportState('player', title || '播放中');
   startMainStream(url, ref || '');
 }
 function startMainStream(url, ref){
+  $('#ytFrame').style.display='none'; $('#ytFrame').src='about:blank';
+  $('#mainVideo').style.display='block';
+  $('.p-bot').style.display='flex';
   const v=$('#mainVideo'), msg=$('#playerMsg');
   msg.textContent='載入中…'; msg.classList.add('on');
   v.onplaying = ()=>{ msg.classList.remove('on'); armPlayerHud(); };
@@ -609,6 +692,7 @@ function startMainStream(url, ref){
 function stopMainPlayer(){
   if(mainHls){ mainHls.destroy(); mainHls=null; }
   const v=$('#mainVideo'); v.pause(); v.removeAttribute('src'); v.load();
+  const f=$('#ytFrame'); if(f){ f.src='about:blank'; f.style.display='none'; }
 }
 function closePlayer(){ stopMainPlayer(); openView(PREV_VIEW || 'home'); }
 function toggleMainPlay(){
@@ -686,6 +770,7 @@ function handleCmd(cmd){
   else if(cmd==='live') openView('live');
   else if(cmd==='dduan') openView('dduan');
   else if(cmd==='bili') openView('bili');
+  else if(cmd==='yt') openView('yt');
   else if(cmd==='back'){
     if($('#epModal').classList.contains('on')) closeEpModal();
     else if(CUR_VIEW==='player') closePlayer();

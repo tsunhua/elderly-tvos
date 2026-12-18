@@ -703,6 +703,67 @@ def resolve_custom_video(inp, custom_title=""):
     return None
 
 
+# ---------- YouTube Search API (no API key needed) ----------
+YT_CACHE = {}  # query -> (ts, items)
+
+
+def yt_walk_videos(obj, out, seen):
+    if isinstance(obj, dict):
+        vr = obj.get("videoRenderer")
+        if isinstance(vr, dict):
+            vid = vr.get("videoId") or ""
+            if vid and len(vid) == 11 and vid not in seen:
+                seen.add(vid)
+                runs = (vr.get("title") or {}).get("runs") or []
+                title = "".join(r.get("text", "") for r in runs).strip()
+                owner_runs = (vr.get("ownerText") or {}).get("runs") or []
+                author = "".join(r.get("text", "") for r in owner_runs).strip()
+                dur = (vr.get("lengthText") or {}).get("simpleText") or ""
+                if not dur:
+                    badges = vr.get("badges") or []
+                    if any("LIVE" in str(b).upper() or "直播" in str(b) for b in badges):
+                        dur = "LIVE"
+                if title:
+                    out.append({
+                        "id": vid,
+                        "title": title,
+                        "author": author,
+                        "dur": dur,
+                        "pic": f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                    })
+            return
+        for v in obj.values():
+            yt_walk_videos(v, out, seen)
+    elif isinstance(obj, list):
+        for it in obj:
+            yt_walk_videos(it, out, seen)
+
+
+def yt_search(q):
+    q = (q or "").strip()
+    if not q:
+        return []
+    now = time.time()
+    if q in YT_CACHE and now - YT_CACHE[q][0] < 900:
+        return YT_CACHE[q][1]
+    try:
+        u = "https://www.youtube.com/results?search_query=" + urllib.parse.quote(q)
+        req = urllib.request.Request(u, headers={"User-Agent": UA, "Accept-Language": "zh-TW,zh;q=0.9,en;q=0.8"})
+        html = urllib.request.urlopen(req, timeout=10, context=SSL_CTX).read().decode("utf-8", "ignore")
+        m = re.search(r"var ytInitialData = (\{.*?\});</script>", html)
+        if not m:
+            return []
+        data = json.loads(m.group(1))
+        out, seen = [], set()
+        yt_walk_videos(data, out, seen)
+        out = out[:30]
+        if out:
+            YT_CACHE[q] = (now, out)
+        return out
+    except Exception:
+        return []
+
+
 def rewrite_m3u8(text, base, ref=""):
     out = []
     for l in text.splitlines():
@@ -876,6 +937,10 @@ class Handler(BaseHTTPRequestHandler):
             cid = int(qs.get("cid", "0") or 0)
             u_play = bili_play_url(bv, cid) if bv else ""
             return self.send_json({"ok": bool(u_play), "url": u_play})
+
+        if path == "/api/yt/search":
+            q = qs.get("q", "").strip()
+            return self.send_json({"ok": True, "items": yt_search(q)})
 
         if path == "/api/dduan/list":
             cat = qs.get("cat", "/movie")
