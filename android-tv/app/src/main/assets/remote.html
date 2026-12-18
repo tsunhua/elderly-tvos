@@ -19,7 +19,7 @@
   --pink:#ec4899;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-touch-callout:none}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:-apple-system,"SF Pro Display","PingFang TC","Noto Sans CJK TC",sans-serif;overscroll-behavior:none}
+html,body{margin:0;height:100%;width:100%;max-width:100%;overflow-x:hidden;background:var(--bg);color:var(--fg);font-family:-apple-system,"SF Pro Display","PingFang TC","Noto Sans CJK TC",sans-serif;overscroll-behavior:none}
 body{display:flex;flex-direction:column;max-width:480px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 20px max(22px,env(safe-area-inset-bottom))}
 
 /* Top Header */
@@ -93,12 +93,13 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;
 #pad b{color:var(--fg)}
 
 /* Manage Pane (Light Clean Cards) */
-#p-mgr{overflow-y:auto;padding-bottom:24px}
+#p-mgr{overflow-y:auto;overflow-x:hidden;padding:4px 2px 24px;touch-action:pan-y}
+#p-mgr *{touch-action:pan-y}
 .subtabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
 .subtabs button{all:unset;cursor:pointer;text-align:center;padding:10px;border-radius:14px;font-size:15px;font-weight:700;color:var(--muted);background:#e5ebf4}
 .subtabs button.on{background:var(--blue);color:#fff;box-shadow:0 4px 12px rgba(22,119,255,.28)}
-.card{background:var(--surface);border-radius:20px;padding:14px;margin-bottom:14px;
-  box-shadow:6px 6px 14px var(--shadow-d),-6px -6px 14px var(--shadow-l);border:1px solid rgba(255,255,255,.8)}
+.card{background:var(--surface);border-radius:20px;padding:14px;margin-bottom:14px;max-width:100%;overflow:hidden;
+  box-shadow:4px 4px 12px var(--shadow-d),-4px -4px 12px var(--shadow-l);border:1px solid rgba(255,255,255,.8)}
 .ctitle{font-size:15px;font-weight:700;color:var(--fg);margin-bottom:10px}
 input[type=text],input:not([type]),textarea{width:100%;font-size:15px;padding:10px 12px;border-radius:12px;
   border:1px solid #d7e0ed;background:#fff;color:var(--fg);outline:none;user-select:text;-webkit-user-select:text;font-family:inherit}
@@ -116,6 +117,9 @@ textarea{min-height:92px;resize:vertical;line-height:1.45}
 .item .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .item img{width:68px;height:40px;object-fit:cover;border-radius:7px;background:#e2e8f0;flex:none}
 .pill-tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;background:#e8f1ff;color:var(--blue);margin-right:5px}
+.cat-wrap{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.cat-chip{all:unset;cursor:pointer;padding:6px 11px;border-radius:999px;font-size:13px;font-weight:700;color:#5c6c88;background:#e7edf6;transition:background .12s,color .12s}
+.cat-chip.on{background:var(--blue);color:#fff;box-shadow:0 2px 8px rgba(22,119,255,.28)}
 
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,24px);background:rgba(30,41,59,.92);color:#fff;
   padding:9px 18px;border-radius:999px;font-weight:600;font-size:14px;opacity:0;transition:.18s;pointer-events:none;z-index:99}
@@ -208,6 +212,7 @@ textarea{min-height:92px;resize:vertical;line-height:1.45}
         <button class="mbtn green" onclick="refreshLive()">刷新測活</button>
       </div>
       <input id="chFilter" placeholder="搜尋頻道（台灣、衛視、新聞、日本…）" oninput="renderChannels()">
+      <div id="chGroups" class="cat-wrap"></div>
       <div id="chList"></div>
     </div>
 
@@ -278,6 +283,7 @@ document.addEventListener("touchend",e=>{
 },{passive:false});
 const $=s=>document.querySelector(s);
 let CFG={liveSources:[],biliCategories:[],customVideos:[],channels:[],customChannelsText:''};
+let curChGroup = '';
 let tt, volDragging=false, volTimer=null;
 function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),1500)}
 function esc(s){return (s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -359,7 +365,7 @@ async function loadConfig(){
     CFG = await api('/api/config');
     $('#customCh').value = CFG.customChannelsText || '';
     $('#chCount').textContent = CFG.totalChannels || 0;
-    renderSources(); renderChannels(); renderCustomVideos(); renderCats();
+    renderSources(); renderChGroups(); renderChannels(); renderCustomVideos(); renderCats();
   }catch{ toast('讀取設定失敗'); }
 }
 function renderSources(){
@@ -371,13 +377,30 @@ function renderSources(){
       <button class="mbtn red" onclick="delSource('${esc(s.id)}')">刪</button>
     </div>`).join('');
 }
+function renderChGroups(){
+  const counts = {};
+  const order = [];
+  (CFG.channels||[]).forEach(c=>{
+    if(!counts[c.group]){ counts[c.group]=0; order.push(c.group); }
+    counts[c.group]++;
+  });
+  if(curChGroup && !counts[curChGroup]) curChGroup = '';
+  const allChip = `<button class="cat-chip ${curChGroup===''?'on':''}" onclick="pickChGroup('')">全部 (${(CFG.channels||[]).length})</button>`;
+  const chips = order.map(g=>`<button class="cat-chip ${curChGroup===g?'on':''}" onclick="pickChGroup('${esc(g)}')">${esc(g)} (${counts[g]})</button>`).join('');
+  $('#chGroups').innerHTML = allChip + chips;
+}
+function pickChGroup(g){ curChGroup = g; renderChGroups(); renderChannels(); }
 function renderChannels(){
   const q = ($('#chFilter').value||'').trim().toLowerCase();
-  const list = (CFG.channels||[]).filter(c=>!q || c.name.toLowerCase().includes(q) || c.group.toLowerCase().includes(q)).slice(0,80);
+  const list = (CFG.channels||[]).filter(c=>{
+    if(curChGroup && c.group !== curChGroup) return false;
+    if(q && !c.name.toLowerCase().includes(q) && !c.group.toLowerCase().includes(q)) return false;
+    return true;
+  }).slice(0,100);
   window._fc = list;
   $('#chList').innerHTML = list.length ? list.map((c,i)=>`
     <div class="item">
-      <div class="info"><div class="t"><span class="pill-tag">${esc(c.group)}</span>${esc(c.name)}</div></div>
+      <div class="info"><div class="t">${curChGroup?'':`<span class="pill-tag">${esc(c.group)}</span>`}${esc(c.name)}</div></div>
       <button class="mbtn green" onclick="playChannel(${i})">播</button>
     </div>`).join('') : '<div style="color:var(--muted);font-size:13px;margin-top:8px">無符合頻道</div>';
 }
