@@ -146,6 +146,7 @@ def bili_list(cat, q="", page=1):
         "music": "经典老歌 怀旧 金曲",
         "sci": "科普 动物 自然 世界",
         "health": "中老年 养生 八段锦 太极",
+        "journal": "手帐 拼贴 手账 排版",
     }
     kw = q or KW.get(cat, KW["doc"])
     d = bili_get(f"https://api.bilibili.com/x/web-interface/search/type?search_type=video&keyword={urllib.parse.quote(kw)}&page={page}")
