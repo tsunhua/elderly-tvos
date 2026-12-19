@@ -25,6 +25,7 @@ NAVS = {"home": "http://localhost:8080/", "live": "http://localhost:8080/live",
         "bili": "http://localhost:8080/bili", "saver": "http://localhost:8080/saver",
         "movie": "http://localhost:8080/movie", "opera": "http://localhost:8080/opera",
         "wifi": "http://localhost:8080/wifi", "ddys": "https://ddys.app/",
+        "game": "https://play.chocobox.app/",
         "iqiyi": "https://www.iqiyi.com/", "qq": "https://v.qq.com/", "youku": "https://www.youku.com/",
         "mgtv": "https://www.mgtv.com/"}
 STATE = {"url": ""}; PENDING = {}

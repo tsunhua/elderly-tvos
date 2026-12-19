@@ -128,7 +128,7 @@ button.card.wide .wm{width:32vh;height:32vh;right:2.4vw;opacity:.13}
 </header>
 
 <main id="g">
-  <button class="card wide" type="button" data-go="/live" style="--bg1:#17254a;--bg2:#0e1529;--glow:rgba(66,133,244,.42);--accent:linear-gradient(135deg,#3b82f6,#1d4ed8)">
+  <button class="card" type="button" data-go="/live" style="--bg1:#17254a;--bg2:#0e1529;--glow:rgba(66,133,244,.42);--accent:linear-gradient(135deg,#3b82f6,#1d4ed8)">
     <span class="live-pill"><i></i>直播中</span>
     <span class="badge"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="4" fill="#fff"/><path d="M15 15a13 13 0 0 0 0 18M33 15a13 13 0 0 1 0 18M9 9a21 21 0 0 0 0 30M39 9a21 21 0 0 1 0 30"/></svg></span>
     <svg class="wm" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><circle cx="24" cy="24" r="4" fill="#fff"/><path d="M15 15a13 13 0 0 0 0 18M33 15a13 13 0 0 1 0 18M9 9a21 21 0 0 0 0 30M39 9a21 21 0 0 1 0 30"/></svg>
@@ -151,6 +151,12 @@ button.card.wide .wm{width:32vh;height:32vh;right:2.4vw;opacity:.13}
     <span class="badge"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9h30v13c0 9.5-6.5 17-15 17S9 31.5 9 22z"/><path d="M16 19q3-3 6 0M26 19q3-3 6 0M16 28q8 7 16 0"/></svg></span>
     <svg class="wm" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M9 9h30v13c0 9.5-6.5 17-15 17S9 31.5 9 22z"/><path d="M16 28q8 7 16 0"/></svg>
     <span class="meta"><span class="title">潮剧</span><span class="sub">经典潮剧合集</span></span>
+  </button>
+
+  <button class="card" type="button" data-go="https://play.chocobox.app/" style="--bg1:#132e2c;--bg2:#0d1c1d;--glow:rgba(45,212,191,.38);--accent:linear-gradient(135deg,#14b8a6,#0f766e)">
+    <span class="badge"><svg viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="14" width="36" height="22" rx="11"/><path d="M16 21v8M12 25h8"/><circle cx="31" cy="22" r="1.8" fill="#fff"/><circle cx="35" cy="26" r="1.8" fill="#fff"/></svg></span>
+    <svg class="wm" viewBox="0 0 48 48" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><rect x="6" y="14" width="36" height="22" rx="11"/><path d="M16 21v8M12 25h8"/><circle cx="31" cy="22" r="2" fill="#fff"/><circle cx="35" cy="26" r="2" fill="#fff"/></svg>
+    <span class="meta"><span class="title">小游戏</span><span class="sub">休闲益智小游戏</span></span>
   </button>
 
   <button class="card" type="button" data-go="/more" style="--bg1:#1e2638;--bg2:#131824;--glow:rgba(148,163,184,.24);--accent:linear-gradient(135deg,#475569,#334155)">
@@ -199,8 +205,8 @@ addEventListener('keydown',e=>{
   let i=cards.indexOf(document.activeElement);if(i<0)i=0;let n=i;
   if(e.key==='ArrowRight')n=Math.min(i+1,cards.length-1);
   else if(e.key==='ArrowLeft')n=Math.max(i-1,0);
-  else if(e.key==='ArrowDown')n=(i===0?2:i===1?4:i);
-  else if(e.key==='ArrowUp')n=(i===2||i===3?0:i===4?1:i);
+  else if(e.key==='ArrowDown')n=(i<3?i+3:i);
+  else if(e.key==='ArrowUp')n=(i>=3?i-3:i);
   else return;
   e.preventDefault();cards[n].focus();
 });

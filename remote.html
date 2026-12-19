@@ -256,6 +256,7 @@ const APPS=[
   ['bili','B站','linear-gradient(135deg,#ec5d8b,#c73566)','B'],
   ['movie','电影','linear-gradient(135deg,#d98a2b,#a85d12)','影'],
   ['opera','潮剧','linear-gradient(135deg,#cf3c4f,#961f30)','潮'],
+  ['game','小游戏','linear-gradient(135deg,#14b8a6,#0f766e)','游'],
   ['ddys','低端','linear-gradient(135deg,#7c3aed,#5b21b6)','剧'],
   ['iqiyi','爱奇艺','linear-gradient(135deg,#16a34a,#15803d)','爱'],
   ['qq','腾讯','linear-gradient(135deg,#d97706,#b45309)','腾'],
@@ -273,9 +274,10 @@ const CTX={
   movie:['电影',VIDEO],opera:['潮剧',VIDEO],bili:['哔哩哔哩',VIDEO],ddys:['低端影视',VIDEO],
   video:['看视频',VIDEO],
   kodi:['影片',B('play','暂停 / 继续','space','play wide')+B('rew','后退','left')+B('fwd','前进','right')],
+  game:['小游戏',B('up','往上翻','pgup')+B('down','往下翻','pgdn')],
   web:['网页',B('up','往上翻','pgup')+B('down','往下翻','pgdn')]
 };
-const NAMES={bili:'哔哩哔哩',movie:'电影',opera:'潮剧',ddys:'低端影视',iqiyi:'爱奇艺',qq:'腾讯视频',youku:'优酷',mgtv:'芒果TV'};
+const NAMES={bili:'哔哩哔哩',movie:'电影',opera:'潮剧',game:'小游戏',ddys:'低端影视',iqiyi:'爱奇艺',qq:'腾讯视频',youku:'优酷',mgtv:'芒果TV'};
 function which(u){try{const x=new URL(u),h=x.hostname;
   if(h==='localhost'||/^[\d.]+$/.test(h)){
     if(x.pathname.startsWith('/live'))return'live';if(x.pathname.startsWith('/bili'))return'bili';
@@ -283,6 +285,7 @@ function which(u){try{const x=new URL(u),h=x.hostname;
     return'home';
   }
   if(h.endsWith('bilibili.com'))return'bili';if(h.includes('ddys.'))return'ddys';
+  if(h.endsWith('chocobox.app'))return'game';
   if(h.endsWith('iqiyi.com'))return'iqiyi';if(h.endsWith('qq.com'))return'qq';
   if(h.endsWith('youku.com'))return'youku';if(h.endsWith('mgtv.com'))return'mgtv';return'web'}catch(e){return'home'}}
 let last='';
